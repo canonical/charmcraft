@@ -21,16 +21,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up LXD
-        uses: canonical/setup-lxd@8c6a87bfb56aa48f3fb9b830baa18562d8bfd4ee  # v1
-        with:
-          channel: 6/stable
-
-      - name: Install charmcraft
-        run: sudo snap install --classic charmcraft
-
       - name: Pack the charm
-        run: charmcraft pack
+        uses: canonical/craft-actions/charmcraft/pack@5d072661cd0e3a60ad1b79d6ba93db88344e2b5b  # v1.1.0
 
       # An example of uploading a charm with a resource. Remove this
       # step and the '--resource' option in the Upload charm step if your charm

@@ -23,6 +23,8 @@ jobs:
 
       - name: Pack the charm
         uses: canonical/craft-actions/charmcraft/pack@5d072661cd0e3a60ad1b79d6ba93db88344e2b5b  # v1.1.0
+        with:
+            lxd-channel: 6/stable
 
       # An example of uploading a charm with a resource. Remove this
       # step and the '--resource' option in the Upload charm step if your charm

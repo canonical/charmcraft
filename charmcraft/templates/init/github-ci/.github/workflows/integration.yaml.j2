@@ -48,7 +48,7 @@ jobs:
       - name: Pack the charm
         # The integration tests don't pack the charm. Instead, they look for a .charm
         # file in the project dir (or use CHARM_PATH, if set).
-        run: charmcraft pack
+        uses: canonical/craft-actions/charmcraft/pack@5d072661cd0e3a60ad1b79d6ba93db88344e2b5b  # v1.1.0
 
       - name: Run integration tests
         timeout-minutes: 60

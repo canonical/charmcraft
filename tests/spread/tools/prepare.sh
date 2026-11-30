@@ -15,5 +15,12 @@ refresh_or_install_snap() {
   #  1. snap name
   #  2. Channel
   #  3?. Extra arguments to snap install
-  snap refresh "$1" --channel="$2" || snap install "$1" --channel="$2" "${@:3}"
+  local attempt
+  for attempt in 1 2 3; do
+    if snap refresh "$1" --channel="$2" || snap install "$1" --channel="$2" "${@:3}"; then
+      return 0
+    fi
+    sleep $((attempt * 10))
+  done
+  return 1
 }

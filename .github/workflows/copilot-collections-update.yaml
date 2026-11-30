@@ -12,4 +12,6 @@ jobs:
   check-update:
     # Pinned to @main to get the latest logic, but the content version is controlled by .github/.copilot-collections.yaml
     uses: canonical/copilot-collections/.github/workflows/auto_update_collections.yaml@main
+    with:
+      branch_name: bot/auto-copilot-collections
     secrets: inherit

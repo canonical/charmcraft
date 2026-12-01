@@ -91,8 +91,10 @@ jobs:
           name: snap
 
       - name: Run spread
-        run: |
-          spread openstack:${{ matrix.system }}
+        uses: canonical/starflow/run-spread@main
+        with:
+          args: openstack:${{ matrix.system }}
+          junit-name: ${{ matrix.system }}
 
       - name: Discard spread workers
         if: always()
@@ -122,6 +124,7 @@ jobs:
 
       - if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.owner.login == 'canonical') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         name: Run spread
+        uses: canonical/starflow/run-spread@main
         env:
           CHARMCRAFT_AUTH: ${{ secrets.CHARMCRAFT_AUTH }}
           CHARMCRAFT_SINGLE_CHARM_AUTH: ${{ secrets.CHARMCRAFT_SINGLE_CHARM_AUTH }}
@@ -129,8 +132,9 @@ jobs:
           STAGING_SSO_USERNAME: ${{ vars.STAGING_SSO_USERNAME }}
           STAGING_SSO_PASSWORD: ${{ secrets.STAGING_SSO_PASSWORD }}
           CHARMCRAFT_STORE_SSO_URL: https://login.staging.ubuntu.com
-        run: |
-          spread openstack:ubuntu-22.04-64:tests/spread/store/
+        with:
+          args: openstack:ubuntu-22.04-64:tests/spread/store/
+          junit-name: store
 
       - name: Discard spread workers
         if: always()

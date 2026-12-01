@@ -281,3 +281,58 @@ Then, integrate the charm in your deployed 12-factor app.
 
 See the :ref:`framework's reference <extensions>` for a list of its exposed environment
 variables.
+
+.. _integrate-web-app-charm-integrate-opensearch:
+
+Integrate with OpenSearch
+-------------------------
+
+To integrate your 12-factor app with `OpenSearch <https://charmhub.io/opensearch>`_,
+add the following endpoint definition to your project file and its settings to the
+:ref:`paas-config-yaml-file`. The ``extra-user-roles`` setting only accepts ``admin``,
+which gives your app full access to the OpenSearch cluster.
+
+.. code-block:: yaml
+    :caption: charmcraft.yaml
+
+    requires:
+      opensearch:
+        interface: opensearch_client
+        optional: True
+        limit: 1
+
+.. code-block:: yaml
+    :caption: paas-config.yaml
+
+    relations:
+      opensearch:
+        extra-user-roles: admin
+
+Because OpenSearch is a machine charm, integrate it with your deployed 12-factor app
+through a :external+juju:ref:`cross-model relation <add-a-cross-model-relation>`:
+
+.. code-block:: bash
+
+    juju integrate <app charm> opensearch
+
+This integration creates the following environment variables you may use to
+configure your 12-factor app:
+
+.. tab-set::
+
+    .. tab-item:: Spring Boot
+        :sync: spring-boot
+
+        - ``opensearch.uris``
+        - ``opensearch.username``
+        - ``opensearch.password``
+        - ``opensearch.restclient.ssl.bundle``
+        - ``spring.ssl.bundle.pem.opensearch.truststore.certificate``
+
+    .. tab-item:: Other frameworks
+
+        - ``OPENSEARCH_ENDPOINTS``
+        - ``OPENSEARCH_USERNAME``
+        - ``OPENSEARCH_PASSWORD``
+        - ``OPENSEARCH_VERSION``
+        - ``OPENSEARCH_TLS_CA``

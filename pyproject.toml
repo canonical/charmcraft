@@ -15,9 +15,9 @@ classifiers = [
 ]
 dependencies = [
   "craft-application~=7.5.0",
-  "craft-cli>=3.5.0",
+  "craft-cli~=3.5.0",
   "craft-grammar~=2.3.0",
-  "craft-parts~=2.37.2",
+  "craft-parts~=2.38.2",
   "craft-platforms~=0.12.0",
   "craft-providers~=3.8.0",
   "craft-store~=3.4.0",
@@ -42,7 +42,7 @@ charmcraft = "charmcraft.application.main:main"
 [dependency-groups]
 dev = [
   "coverage>=7.6.8",
-  "craft-cli[pytest]>=3.5.0",
+  "craft-cli[pytest]~=3.5.0",
   "freezegun>=1.5.1",
   "hypothesis>=6.122.1",
   "poetry>=1.8.5",  # Needed for testing the poetry plugin.
@@ -76,7 +76,6 @@ docs-sphinx-stack = [
   "canonical-sphinx~=0.6",
   "myst-parser~=4.0",
   "packaging~=26.1",
-  "rst2html>=2020.7.4",
   "sphinx-autobuild>=2024.10.3",
   # "sphinx-config-options~=0.1",
   # "sphinx-contributor-listing~=0.1",
@@ -479,6 +478,8 @@ exclude = [
 constraint-dependencies = [
   "build>=0.1.0",
   "cffi>=1.15",
+  # filelock>=4.2.0 requires Python >=3.11
+  "filelock>=4.2.1;python_version>='3.11'",
   "httplib2>=0.20.0",
   "iniconfig>=1.1.0",
   "jaraco-classes>=3.2",
@@ -491,7 +492,7 @@ constraint-dependencies = [
   "markupsafe>=2.0",
   "matplotlib>=3.7.0",
   "numpy>=1.22.0",
-  "oauthlib>=3.0.0",
+  "oauthlib>=4.0.1",
   "ops>=2.0.0",
   "overrides>=7.3",
   "protobuf>=5.0",
@@ -509,6 +510,7 @@ constraint-dependencies = [
   "tabulate>=0.8.8",
   "tornado>=4.0",
   "urllib3>=2.0",
+  "virtualenv>=21.14.13",
   "webencodings>=0.4.0",
   "wheel>=0.38",
 

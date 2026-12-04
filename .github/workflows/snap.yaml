@@ -28,7 +28,6 @@ jobs:
     runs-on: ubuntu-slim
     outputs:
       run-publish: ${{ steps.eval.outputs.run-publish }}
-      run-spread: ${{ steps.eval.outputs.run-spread }}
       run-spread-source: ${{ steps.eval.outputs.run-spread-source }}
       run-spread-store: ${{ steps.eval.outputs.run-spread-store }}
       run-spread-docs: ${{ steps.eval.outputs.run-spread-docs }}
@@ -113,18 +112,12 @@ jobs:
               ;;
           esac
 
-          run_spread=false
-          if [ "$run_spread_source" = "true" ] || [ "$run_spread_docs" = "true" ] || [ "$run_spread_manual" = "true" ]; then
-            run_spread=true
-          fi
-
           if [ "$run_spread_source" = "true" ] && [ -n "$CHARMCRAFT_AUTH" ]; then
             run_spread_store=true
           fi
 
           {
             echo "run-publish=$run_publish"
-            echo "run-spread=$run_spread"
             echo "run-spread-source=$run_spread_source"
             echo "run-spread-store=$run_spread_store"
             echo "run-spread-docs=$run_spread_docs"
@@ -133,7 +126,7 @@ jobs:
 
   spread-select:
     needs: filter
-    if: needs.filter.outputs.run-spread == 'true'
+    if: needs.filter.outputs.run-spread-source == 'true'
     runs-on: [self-hosted, spread-enabled]
     outputs:
       targets: ${{ steps.select.outputs.targets }}
@@ -146,28 +139,8 @@ jobs:
           persist-credentials: false
       - name: Find spread targets
         id: select
-        env:
-          RUN_SOURCE: ${{ needs.filter.outputs.run-spread-source }}
-          RUN_DOCS: ${{ needs.filter.outputs.run-spread-docs }}
-          RUN_MANUAL: ${{ needs.filter.outputs.run-spread-manual }}
         run: |
-          targets=$({
-            if [ "$RUN_SOURCE" = "true" ]; then
-              spread -list openstack: | cut -d: -f2 | sort | uniq | sed 's/^/openstack:/'
-            fi
-            if [ "$RUN_DOCS" = "true" ]; then
-              spread -list openstack:docs/
-            fi
-            if [ "$RUN_MANUAL" = "true" ]; then
-              printf '%s\n' \
-                "openstack:ubuntu-22.04-64:tests/spread/charms/k8s-operator" \
-                "openstack:ubuntu-22.04-64:tests/spread/charms/operator" \
-                "openstack:ubuntu-22.04-64:tests/spread/charms/reactive" \
-                "openstack:ubuntu-22.04-64:tests/spread/smoketests/parallel-build" \
-                "openstack:ubuntu-22.04-64:tests/spread/smoketests/remote-build"
-            fi
-          } | tr '\n' ' ' | sed 's/ *$//')
-
+          targets=$(spread -list openstack: | cut -d: -f2 | sort | uniq | sed 's/^/openstack:/' | tr '\n' ' ' | sed 's/ *$//')
           echo "targets=$targets" >> "$GITHUB_OUTPUT"
 
   pack:
@@ -213,12 +186,31 @@ jobs:
           snap: ${{ steps.snap-name.outputs.snap }}
           release: edge/pr-${{ github.event.pull_request.number }}
 
-  spread:
+  spread-source:
     needs: [filter, spread-select, pack]
     uses: ./.github/workflows/spread.yaml
     with:
-      run: ${{ needs.filter.outputs.run-spread == 'true' }}
+      run: ${{ needs.filter.outputs.run-spread-source == 'true' }}
       targets: ${{ needs.spread-select.outputs.targets }}
+
+  spread-docs:
+    needs: [filter, pack]
+    uses: ./.github/workflows/spread.yaml
+    with:
+      run: ${{ needs.filter.outputs.run-spread-docs == 'true' }}
+      targets: openstack:docs/
+
+  spread-manual:
+    needs: [filter, pack]
+    uses: ./.github/workflows/spread.yaml
+    with:
+      run: ${{ needs.filter.outputs.run-spread-manual == 'true' }}
+      targets: >-
+        openstack:ubuntu-22.04-64:tests/spread/charms/k8s-operator
+        openstack:ubuntu-22.04-64:tests/spread/charms/operator
+        openstack:ubuntu-22.04-64:tests/spread/charms/reactive
+        openstack:ubuntu-22.04-64:tests/spread/smoketests/parallel-build
+        openstack:ubuntu-22.04-64:tests/spread/smoketests/remote-build
     secrets:
       env: ${{ format('{{"LAUNCHPAD_TOKEN":{0}}}', toJSON(secrets.LAUNCHPAD_TOKEN)) }}
 

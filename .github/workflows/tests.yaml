@@ -50,13 +50,13 @@ jobs:
         with:
           fetch-depth: 0
       - name: Build snap
-        uses: canonical/action-build@v1
+        uses: canonical/craft-actions/snapcraft/pack@main
         id: snapcraft
       - name: Upload snap artifact
         uses: actions/upload-artifact@v7
         with:
           name: snap
-          path: ${{ steps.snapcraft.outputs.snap }}
+          path: ${{ steps.snapcraft.outputs.snaps }}
 
   snap-publish:
     needs: [snap-build]

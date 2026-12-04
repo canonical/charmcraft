@@ -52,16 +52,18 @@ jobs:
         run: |
           yq e 'del(.parts.charmcraft."build-environment"[] | select(.UV_NO_BINARY == "true"))' -i snap/snapcraft.yaml
       - name: Build snap
-        uses: canonical/action-build@v1
+        uses: canonical/craft-actions/snapcraft/pack@v1
         id: snapcraft
       - name: Upload snap artifact
         uses: actions/upload-artifact@v7
         with:
           name: snap
-          path: ${{ steps.snapcraft.outputs.snap }}
+          path: ${{ steps.snapcraft.outputs.snaps }}
       - name: Verify Charmcraft snap
+        env:
+          SNAPS: ${{ steps.snapcraft.outputs.snaps }}
         run: |
-          sudo snap install --dangerous --classic ${{ steps.snapcraft.outputs.snap }}
+          sudo snap install --dangerous --classic "$SNAPS"
 
   spread:
     needs: [predicate, snap-build]

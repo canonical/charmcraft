@@ -99,10 +99,12 @@ jobs:
           go install github.com/canonical/spread/cmd/spread@latest
 
       - name: Run spread
+        uses: canonical/starflow/run-spread@main
         env:
           SPREAD_SYSTEM: ${{ matrix.system }}
-        run: |
-          "$(go env GOPATH)/bin/spread" "${SPREAD_SYSTEM}"
+        with:
+          args: ${{ matrix.system }}
+          junit-name: docs-${{ matrix.system }}
 
       - name: Discard spread workers
         if: always()

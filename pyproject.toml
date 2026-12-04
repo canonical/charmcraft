@@ -470,6 +470,7 @@ exclude = [
 
 [tool.ty.src]
 exclude = [
+  "docs",
   "tests/spread",
 ]
 

@@ -17,10 +17,10 @@
 
 import os
 import pathlib
+import re
 import zipfile
 
-import pytest
-from craft_cli import CraftError
+from craft_cli.pytest_plugin import raises_craft_error
 
 from charmcraft.utils.file import build_zip, make_executable, useful_filepath
 
@@ -59,25 +59,22 @@ def test_usefulfilepath_home_expanded(tmp_path, monkeypatch):
 
 def test_usefulfilepath_missing():
     """The indicated path is not there."""
-    with pytest.raises(CraftError) as cm:
+    with raises_craft_error(match=re.escape("Cannot access 'not_really_there.txt'.")):
         useful_filepath("not_really_there.txt")
-    assert str(cm.value) == "Cannot access 'not_really_there.txt'."
 
 
 def test_usefulfilepath_inaccessible(tmp_path):
     """The indicated path is not readable."""
     test_file = tmp_path / "testfile.bin"
     test_file.touch(mode=0o000)
-    with pytest.raises(CraftError) as cm:
+    with raises_craft_error(match=re.escape(f"Cannot access {str(test_file)!r}.")):
         useful_filepath(str(test_file))
-    assert str(cm.value) == f"Cannot access {str(test_file)!r}."
 
 
 def test_usefulfilepath_not_a_file(tmp_path):
     """The indicated path is not a file."""
-    with pytest.raises(CraftError) as cm:
+    with raises_craft_error(match=re.escape(f"{str(tmp_path)!r} is not a file.")):
         useful_filepath(str(tmp_path))
-    assert str(cm.value) == f"{str(tmp_path)!r} is not a file."
 
 
 def test_zipbuild_simple(tmp_path):

@@ -34,7 +34,7 @@ class PythonPlugin(python_plugin.PythonPlugin):
     """Charmcraft-specific version of the python plugin."""
 
     properties_class = PythonPluginProperties
-    _options: PythonPluginProperties  # type: ignore[reportIncompatibleVariableOverride]
+    _options: PythonPluginProperties  # type: ignore[reportIncompatibleVariableOverride]  # ty: ignore[incompatible-mutable-override]
 
     @override
     def get_build_environment(self) -> dict[str, str]:
@@ -79,7 +79,7 @@ class PythonPlugin(python_plugin.PythonPlugin):
             f"{pip} install --no-deps {install_params}",
             f"{pip} check",
             *utils.get_charm_copy_commands(
-                self._part_info.part_build_dir, self._part_info.part_install_dir
+                self._part_info.part_build_subdir, self._part_info.part_install_dir
             ),
         ]
 

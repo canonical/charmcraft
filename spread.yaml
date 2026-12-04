@@ -24,35 +24,64 @@ exclude:
   - snap
 
 backends:
-  google:
-    key: '$(HOST: echo "$SPREAD_GOOGLE_KEY")'
-    location: snapd-spread/us-east1-b
+  openstack:
+    key: '$(HOST: echo "$OS_CREDENTIALS_AMD64_PS7")'
+    plan: shared.medium
     halt-timeout: 3h
-    systems:
+    wait-timeout: 10m
+    proxy: ingress-haproxy.ps7.canonical.com
+    cidr-port-rel: [10.151.96.0/21:5000]
+    volume-auto-delete: true
+    environment: &openstack-env
+      SNAPD_USE_PROXY: "true"
+      HTTP_PROXY: "http://egress.ps7.internal:3128"
+      http_proxy: "http://egress.ps7.internal:3128"
+      HTTPS_PROXY: "http://egress.ps7.internal:3128"
+      https_proxy: "http://egress.ps7.internal:3128"
+      no_proxy: "127.0.0.1,127.0.0.53,localhost,10.0.0.0/8"
+      NO_PROXY: "127.0.0.1,127.0.0.53,localhost,10.0.0.0/8"
+      NTP_SERVER: "ntp.ps7.internal"
+    systems: &openstack-systems
       - ubuntu-18.04-64:
+          image: snapd-spread/ubuntu-18.04-64
           workers: 1
           storage: 40G
       - ubuntu-20.04-64:
+          image: snapd-spread/ubuntu-20.04-64-hwe
           workers: 3
           storage: 40G
       - ubuntu-22.04-64:
+          image: snapd-spread/ubuntu-22.04-64
           workers: 6
           memory: 8G
           storage: 40G
       - ubuntu-24.04-64:
+          image: snapd-spread/ubuntu-24.04-64
           workers: 6
           memory: 8G
           storage: 40G
-      - ubuntu-25.10-64:
-          image: ubuntu-os-cloud/ubuntu-2510-amd64
-          workers: 6
-          memory: 8G
-          storage: 40G
+      #- ubuntu-25.10-64:
+      #    image: snapd-spread/ubuntu-25.10-64
+      #    workers: 6
+      #    memory: 8G
+      #    storage: 40G
       - ubuntu-26.04-64:
-          image: ubuntu-os-cloud-devel/ubuntu-2604-lts-amd64
+          image: snapd-spread/ubuntu-26.04-64
           workers: 6
           memory: 8G
           storage: 40G
+  openstack-dev:
+    type: openstack
+    key: '$(HOST: echo "$OS_CREDENTIALS_STG_AMD64_PS7")'
+    plan: shared.xsmall
+    halt-timeout: 3h
+    wait-timeout: 10m
+    groups: [default]
+    proxy: ingress-haproxy.ps7.canonical.com
+    cidr-port-rel: [10.151.54.0/24:4000]
+    volume-auto-delete: true
+    environment: *openstack-env
+    systems: *openstack-systems
   ci:
     type: adhoc
     systems:
@@ -116,13 +145,22 @@ backends:
           workers: 4
       - ubuntu-24.04-64:
           workers: 4
-      - ubuntu-25.10-64:
-          workers: 4
+      #- ubuntu-25.10-64:
+      #    workers: 4
       - ubuntu-26.04-64:
           workers: 4
 
 prepare: |
   set -e
+
+  #shellcheck source=tests/spread/tools.sh
+  . "$PROJECT_PATH/tests/spread/tools.sh"
+  if [ -n "${HTTP_PROXY:-}" ]; then
+    # The snapd daemon doesn't see the environment variables, so we must modify its config
+    # to use a proxy with it. Came from:
+    # https://github.com/canonical/snapd/blob/619cc925793591348db21bb45fa4af65288d2c42/tests/lib/prepare.sh#L90
+    tools.setup_snapd_proxy
+  fi
 
   # if the 'tools' directory inside the submodule does not exist, then assume the submodule is empty
   if [[ ! -d "$SNAPD_TESTING_TOOLS" ]]; then
@@ -147,15 +185,24 @@ prepare: |
 
   tests.pkgs install snapd
   tests.pkgs install unzip
+  tests.pkgs install expect
 
   snap wait system seed.loaded
 
   # The /snap directory does not exist in some environments
   [ ! -d /snap ] && ln -s /var/lib/snapd/snap /snap
 
+  # Update snapd before installing lxd, as newer lxd revisions require newer snapd features (e.g. snapd2.75).
+  snap install snapd || snap refresh snapd
+  snap wait system seed.loaded
+
   # install lxd (previously removing the APT version, if there)
   [ -e /usr/bin/lxd ] && apt-get remove --purge --yes lxd lxd-client lxcfs liblxc1
   snap install lxd
+
+  if [[ "${SPREAD_SYSTEM:-}" == ubuntu-26.04-* ]]; then
+    snap refresh lxd --channel=6/stable
+  fi
 
   # Hold snap refreshes for 24h.
   snap set system refresh.hold="$(date --date=tomorrow +%Y-%m-%dT%H:%M:%S%:z)"
@@ -168,6 +215,17 @@ prepare: |
 
   lxd waitready --timeout=30
   lxd init --auto
+
+  if [ -n "${HTTP_PROXY:-}" ]; then
+    # Lxd either can't access or doesn't fallback to the environment variables,
+    # so we must set them. This is needed to download remote images.
+    lxc config set core.proxy_http $HTTP_PROXY
+    lxc config set core.proxy_https $HTTPS_PROXY
+    lxc config set core.proxy_ignore_hosts $NO_PROXY
+    lxc profile set default environment.http_proxy $HTTP_PROXY
+    lxc profile set default environment.https_proxy $HTTPS_PROXY
+    lxc profile set default environment.no_proxy $NO_PROXY
+  fi
 
   #shellcheck source=tests/spread/tools/prepare.sh
   . "/charmcraft/tests/spread/tools/prepare.sh"
@@ -227,8 +285,108 @@ suites:
       --destroy-storage --no-prompt --no-wait dev-controller
 
   docs/tutorial/code/:
-    <<: *docsuite
     summary: tests tutorial from the docs
+    systems:
+      - ubuntu-24.04-64
+    manual: true
+    prepare: |
+      juju_channel=3.6/stable
+      k8s_channel=1.34-classic/stable
+
+      lxc network set lxdbr0 ipv6.address none
+      mkdir -p ~/.local/share  # Workaround for Juju not being able to create the directory
+
+      #shellcheck source=tests/spread/tools/prepare.sh
+      . "/charmcraft/tests/spread/tools/prepare.sh"
+
+      refresh_or_install_snap juju "$juju_channel"
+      refresh_or_install_snap k8s "$k8s_channel" --classic
+      refresh_or_install_snap rockcraft latest/edge --classic
+
+      # A pre-existing containerd (e.g. from Docker) holds /run/containerd and
+      # makes the k8s bootstrap pre-init checks fail.
+      systemctl stop docker.socket docker containerd 2>/dev/null || true
+      rm -rf /run/containerd
+
+      k8s bootstrap
+      k8s status --wait-ready --timeout 5m
+
+      k8s enable local-storage
+      k8s enable ingress
+
+      # Unlike the MicroK8s ingress addon (which binds the node's host ports), the
+      # Canonical Kubernetes ingress is exposed through a LoadBalancer service, so a
+      # load balancer with an address pool is required for the ingress to be reachable.
+      # Wait for MetalLB's controller (which hosts the validating webhook) to roll out
+      # before configuring the address pool, otherwise the "set" races the webhook.
+      k8s enable load-balancer
+      k8s kubectl rollout status deployment/metallb-controller -n metallb-system --timeout=5m
+      INGRESS_IP=$(ip -4 route get 2.2.2.2 | grep -oP 'src \K[0-9.]+')
+      k8s set load-balancer.l2-mode=true load-balancer.cidrs="$INGRESS_IP/32"
+
+      k8s status --wait-ready --timeout 5m
+      k8s kubectl wait --for=condition=Ready pods --all -n kube-system --timeout=10m
+
+      # The tutorial pushes the application image to an in-cluster OCI registry
+      # exposed on the node at localhost:32000, mirroring the MicroK8s registry
+      # addon. Canonical Kubernetes' containerd trusts this node-local registry.
+      k8s kubectl apply -f - <<'EOF'
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: container-registry
+      ---
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: registry
+        namespace: container-registry
+      spec:
+        replicas: 1
+        selector:
+          matchLabels:
+            app: registry
+        template:
+          metadata:
+            labels:
+              app: registry
+          spec:
+            containers:
+              - name: registry
+                image: registry:2.8.3
+                ports:
+                  - containerPort: 5000
+      ---
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: registry
+        namespace: container-registry
+      spec:
+        type: NodePort
+        selector:
+          app: registry
+        ports:
+          - port: 5000
+            targetPort: 5000
+            nodePort: 32000
+      EOF
+      k8s kubectl rollout status deployment/registry -n container-registry --timeout=5m
+      retry -n 30 --wait 2 curl -sf http://localhost:32000/v2/
+
+      # Canonical Kubernetes isn't autodetected by Juju, so register it as a cloud.
+      k8s config | juju add-k8s k8s-cloud --client
+      juju bootstrap k8s-cloud dev-controller --config bootstrap-timeout=500
+
+      echo 'connect-timeout = 10' >> ~/.curlrc
+      echo 'max-time = 20' >> ~/.curlrc
+    debug-each: |
+      k8s kubectl get all,ingress -A
+      juju status --relations
+      juju debug-log --no-tail --limit 1000
+    restore: |
+      juju destroy-controller --force --destroy-all-models \
+      --destroy-storage --no-prompt --no-wait dev-controller
 
   tests/spread/commands/:
     summary: simple charmcraft commands
@@ -264,7 +422,7 @@ suites:
     summary: test charm dependencies
     systems:
       - ubuntu-22.04-64
-    kill-timeout: 60m # Setting up Juju can take a while.
+    kill-timeout: 3h # Setting up Juju can take a while.
     priority: 50 # Because setting up Juju takes a while, do these first.
     prepare: |
       snap install juju --channel=3/stable
@@ -273,7 +431,13 @@ suites:
       mkdir -p ~/.local/share  # Workaround for Juju not being able to create the directory
 
       if ! juju controllers | grep -q lxd; then
-        juju bootstrap localhost lxd
+        if [ -n "${HTTP_PROXY:-}" ]; then
+          juju bootstrap localhost lxd \
+            --config apt-http-proxy="$HTTP_PROXY" \
+            --config apt-https-proxy="$HTTPS_PROXY"
+        else
+          juju bootstrap localhost lxd
+        fi
       fi
     prepare-each: |
       if [[ -v JUJU_MODEL ]] && ! juju add-model "${JUJU_MODEL}"; then
@@ -297,6 +461,19 @@ suites:
   tests/spread/store/:
     prepare: |
       snap install docker
+
+      if [ -n "${HTTP_PROXY:-}" ]; then
+        mkdir -p /etc/systemd/system/snap.docker.dockerd.service.d
+        cat > /etc/systemd/system/snap.docker.dockerd.service.d/proxy.conf << EOF
+      [Service]
+      Environment="HTTP_PROXY=${HTTP_PROXY}"
+      Environment="HTTPS_PROXY=${HTTPS_PROXY}"
+      Environment="NO_PROXY=${NO_PROXY}"
+      EOF
+        systemctl daemon-reload
+        snap restart docker
+      fi
+
       # make sure docker is working
       retry -n 10 --wait 2 sh -c 'docker run --rm hello-world'
       # https://linuxcontainers.org/lxd/docs/master/howto/network_bridge_firewalld/#prevent-issues-with-lxd-and-docker
@@ -305,7 +482,9 @@ suites:
 
       # Ensure that the reused charms are registered if necessary.
       if ! charmcraft status "${CHARM_DEFAULT_NAME}"; then
-        charmcraft register $CHARM_DEFAULT_NAME
+        # Another system may register the charm simultaneously. If registration fails
+        # because we lost the race, verify that the charm is already registered.
+        charmcraft register "${CHARM_DEFAULT_NAME}" || charmcraft status "${CHARM_DEFAULT_NAME}"
       fi
 
       rm -f charmcraft.yaml
@@ -325,6 +504,11 @@ suites:
       # for GH actions set it in Settings -> Security -> Actions -> Repository secrets)
       CHARMCRAFT_AUTH: "$(HOST: echo $CHARMCRAFT_AUTH)"
       CHARMCRAFT_SINGLE_CHARM_AUTH: "$(HOST: echo $CHARMCRAFT_SINGLE_CHARM_AUTH)"
+
+      # Ubuntu One staging SSO credentials for testing the login flow.
+      CHARMCRAFT_STORE_SSO_URL: "$(HOST: echo ${CHARMCRAFT_STORE_SSO_URL:-https://login.staging.ubuntu.com})"
+      STAGING_SSO_USERNAME: "$(HOST: echo $STAGING_SSO_USERNAME)"
+      STAGING_SSO_PASSWORD: "$(HOST: echo $STAGING_SSO_PASSWORD)"
 
       # to not flood Charmhub with names the same two are always used in the Store related
       # tests (except in the names registration tests, of course); register them manually
@@ -349,10 +533,10 @@ suites:
     systems:
       - ubuntu-24.04-64
 
-  tests/spread/ubuntu-25.10/:
-    summary: Destructive tests for Ubuntu Questing (25.10) builds
-    systems:
-      - ubuntu-25.10-64
+  #tests/spread/ubuntu-25.10/:
+  #  summary: Destructive tests for Ubuntu Questing (25.10) builds
+  #  systems:
+  #    - ubuntu-25.10-64
 
   tests/spread/ubuntu-26.04/:
     summary: Destructive tests for Ubuntu Resolute (26.04 LTS) builds

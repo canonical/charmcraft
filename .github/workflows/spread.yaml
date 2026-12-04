@@ -14,18 +14,6 @@ on:
       - "**/*.md"
       - "*.md"
   merge_group:
-    paths-ignore:
-      - .github/**
-      - "!.github/workflows/spread.yaml" # Run on this file getting changed
-      - docs/**
-      - schema/**
-      - tests/** # Don't run if only tests changed, unless a spread test changed.
-      - "!tests/spread/**"
-      - .editorconfig
-      - .pre-commit-config.yaml
-      - .readthedocs.yaml
-      - "**/*.md"
-      - "*.md"
   push:
     branches:
       - main
@@ -66,7 +54,7 @@ jobs:
           path: ${{ steps.charmcraft.outputs.snap }}
 
   spread-select:
-    runs-on: spread-installed
+    runs-on: [self-hosted, spread-enabled]
     outputs:
       systems: ${{ steps.select.outputs.systems }}
     steps:
@@ -75,10 +63,10 @@ jobs:
       - name: Find spread systems
         id: select
         run: |
-          echo systems=$(spread -list google: | cut -d: -f2 | sort | uniq | jq --raw-input . | jq --slurp --compact-output) | tee -a "${GITHUB_OUTPUT}"
+          echo systems="$(spread -list openstack: | cut -d: -f2 | sort | uniq | jq --raw-input . | jq --slurp --compact-output)" | tee -a "${GITHUB_OUTPUT}"
 
   snap-tests:
-    runs-on: spread-installed
+    runs-on: [self-hosted, spread-enabled]
     needs: [snap-build, spread-select]
     strategy:
       fail-fast: false
@@ -104,7 +92,7 @@ jobs:
 
       - name: Run spread
         run: |
-          spread google:${{ matrix.system }}
+          spread openstack:${{ matrix.system }}
 
       - name: Discard spread workers
         if: always()
@@ -115,7 +103,7 @@ jobs:
           done
 
   snap-store-tests:
-    runs-on: spread-installed
+    runs-on: [self-hosted, spread-enabled]
     needs: [snap-build]
 
     steps:
@@ -138,8 +126,11 @@ jobs:
           CHARMCRAFT_AUTH: ${{ secrets.CHARMCRAFT_AUTH }}
           CHARMCRAFT_SINGLE_CHARM_AUTH: ${{ secrets.CHARMCRAFT_SINGLE_CHARM_AUTH }}
           CHARM_DEFAULT_NAME: gh-ci-charmcraft-charm
+          STAGING_SSO_USERNAME: ${{ vars.STAGING_SSO_USERNAME }}
+          STAGING_SSO_PASSWORD: ${{ secrets.STAGING_SSO_PASSWORD }}
+          CHARMCRAFT_STORE_SSO_URL: https://login.staging.ubuntu.com
         run: |
-          spread google:ubuntu-22.04-64:tests/spread/store/
+          spread openstack:ubuntu-22.04-64:tests/spread/store/
 
       - name: Discard spread workers
         if: always()

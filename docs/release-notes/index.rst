@@ -1,3 +1,6 @@
+.. meta::
+    :description: The release documentation for Charmcraft. These release notes summarize the new features, bug fixes, and backwards-incompatible changes in each version.
+
 .. _release-notes:
 
 Release notes
@@ -14,6 +17,8 @@ Current releases
 Charmcraft 4
 ~~~~~~~~~~~~
 
+- :doc:`Charmcraft 4.5 <charmcraft-4.5>`
+- :doc:`Charmcraft 4.4 <charmcraft-4.4>`
 - :doc:`Charmcraft 4.3 <charmcraft-4.3>`
 - :doc:`Charmcraft 4.2 <charmcraft-4.2>`
 - :doc:`Charmcraft 4.1 <charmcraft-4.1>`
@@ -89,6 +94,8 @@ keeps pace with the OS's new releases and support lifecycle.
     :hidden:
     :maxdepth: 1
 
+    Charmcraft 4.5 <charmcraft-4.5>
+    Charmcraft 4.4 <charmcraft-4.4>
     Charmcraft 4.3 <charmcraft-4.3>
     Charmcraft 4.2 <charmcraft-4.2>
     Charmcraft 4.1 <charmcraft-4.1>

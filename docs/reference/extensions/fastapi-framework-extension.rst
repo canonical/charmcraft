@@ -13,6 +13,8 @@ keys that a user may interact with.
     If you'd like to see the full contents contributed by this extension,
     see :ref:`How to manage extensions <manage-extensions>`.
 
+.. include:: /reuse/reference/extensions/non_root_runtime.rst
+
 .. _fastapi-framework-extension-config-options:
 
 ``charmcraft.yaml`` > ``config`` > ``options``
@@ -20,6 +22,12 @@ keys that a user may interact with.
 
 You can use the predefined options (run ``charmcraft expand-extensions``
 for details) but also add your own, as needed.
+
+.. note::
+
+    On Ubuntu 26.04 LTS, the ``webserver-port``, ``metrics-port``, and ``metrics-path``
+    options are not generated. Set ``port``, ``metrics-port``, and ``metrics-path`` in the
+    :ref:`paas-config.yaml file <paas-config-yaml-file>` instead.
 
 In the latter case, any option you define will be used to generate
 environment variables; a user-defined option ``config-option-name`` will
@@ -151,6 +159,30 @@ the environment variable name will have the hyphens replaced by
 underscores and all the letters capitalised.
 
    See more: :external+juju:ref:`Juju | Secret <secret>`
+
+.. tab-set::
+
+    .. tab-item:: Ubuntu 22.04 LTS and 24.04 LTS
+        :sync: base-22-24
+
+        The extension automatically adds the secret-typed ``app-secret-key-id``
+        configuration option. The secret must contain a single key ``value``, which
+        holds the actual FastAPI app secret key and is exposed as the ``APP_SECRET_KEY``
+        environment variable. If this configuration option is not set,
+        ``APP_SECRET_KEY`` is automatically assigned a random value.
+
+
+    .. tab-item:: Ubuntu 26.04 LTS
+        :sync: base-26
+
+        The extension automatically adds the secret-typed ``app-secret-key``
+        configuration option. The secret must contain a single key ``value``, which
+        holds the actual FastAPI app secret key and is exposed as the ``APP_SECRET_KEY``
+        environment variable. If this configuration option is not set,
+        ``APP_SECRET_KEY`` is automatically assigned a random value.
+
+
+.. include:: /reuse/reference/extensions/rotate_secret_key.rst
 
 .. _fastapi-grafana-graphs:
 

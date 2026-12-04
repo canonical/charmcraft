@@ -1,7 +1,23 @@
+.. meta::
+    :description: How to use a 12-factor app charm, including troubleshooting, observability, and TLS.
+
 .. _use-12-factor-charms:
 
 Use a 12-factor app charm
 =========================
+
+.. important::
+
+     Extension behaviour differs between Ubuntu base versions.
+
+     - Ubuntu 22.04 LTS (Jammy) and Ubuntu 24.04 LTS (Noble) charms use
+       ``paas-charm`` 1.x.
+     - Ubuntu 26.04 LTS (Resolute) charms use ``paas-charm`` 2.x, with
+       updated configuration and behaviour.
+
+     To initialize a charm for Ubuntu 26.04 LTS, use ``--base ubuntu@26.04``
+     with ``charmcraft init``.
+     The guides on this page apply to both base groups unless noted otherwise.
 
 .. _use-12-factor-charms-admin-user-django:
 
@@ -30,6 +46,15 @@ script will run on every unit. The script is assumed to be idempotent (in other 
 can be run multiple times) and that it can be run on multiple units simultaneously
 without issue. Handling multiple migration scripts that run concurrently
 can be achieved by, for example, locking any tables during the migration.
+
+The charm looks for the following files in the root of your project and runs
+the first one it finds in this order:
+
+#. ``manage.py``, which runs ``python3 manage.py migrate``. This is
+   the Django migration command, so Django apps need no extra script.
+#. ``migrate.py``, which runs ``python3 migrate.py``.
+#. ``migrate.sh``, which runs ``bash -eo pipefail migrate.sh``.
+#. ``migrate``, a file that the charm runs directly.
 
 Using ``migrate.sh`` isn't mandatory. You can use programmatic approaches instead. Some
 popular libraries for programmatic database migration are:
@@ -61,48 +86,49 @@ To view the Pebble logs for a deployed web app, run:
 
 .. tab-set::
 
-    .. tab-item:: Django
-        :sync: django
+    .. tab-item:: Ubuntu 22.04 LTS and 24.04 LTS
+        :sync: base-22-24
+
+        **Django**
 
         .. code-block:: bash
 
-            juju ssh --container django-app <django-app-name>/0 pebble logs
+            juju ssh --container django-app <APP-NAME>/0 pebble logs
 
-    .. tab-item:: Express
-        :sync: express
-
-        .. code-block:: bash
-
-            juju ssh --container app <express-app-name>/0 pebble logs
-
-    .. tab-item:: FastAPI
-        :sync: fastapi
+        **Express, FastAPI, and Go**
 
         .. code-block:: bash
 
-            juju ssh --container app <fastapi-app-name>/0 pebble logs
+            juju ssh --container app <APP-NAME>/0 pebble logs
 
-    .. tab-item:: Flask
-        :sync: flask
-
-        .. code-block:: bash
-
-            juju ssh --container flask-app <flask-app-name>/0 pebble logs
-
-    .. tab-item:: Go
-        :sync: go
+        **Flask**
 
         .. code-block:: bash
 
-            juju ssh --container app <go-app-name>/0 pebble logs
+            juju ssh --container flask-app <APP-NAME>/0 pebble logs
 
-    .. tab-item:: Spring Boot
-        :sync: spring-boot
+        **Spring Boot**
 
         .. code-block:: bash
 
-            juju ssh <spring-boot-app-name>/0 \
-              PEBBLE_SOCKET=/charm/containers/app/pebble.socket /charm/bin/pebble logs
+            juju ssh <APP-NAME>/0 \
+            PEBBLE_SOCKET=/charm/containers/app/pebble.socket /charm/bin/pebble logs
+
+    .. tab-item:: Ubuntu 26.04 LTS
+        :sync: base-26
+
+        **Django, Express, FastAPI, Flask, and Go**
+
+        .. code-block:: bash
+
+            juju ssh --container app <APP-NAME>/0 pebble logs
+
+        **Spring Boot**
+
+        .. code-block:: bash
+
+            juju ssh <APP-NAME>/0 \
+            PEBBLE_SOCKET=/charm/containers/app/pebble.socket /charm/bin/pebble logs
 
 .. seealso::
 
@@ -116,48 +142,49 @@ To view more details about the web app itself, run:
 
 .. tab-set::
 
-    .. tab-item:: Django
-        :sync: django
+    .. tab-item:: Ubuntu 22.04 LTS and 24.04 LTS
+        :sync: base-22-24
+
+        **Django**
 
         .. code-block:: bash
 
-            juju ssh --container django-app <django-app-name>/0 pebble plan
+            juju ssh --container django-app <APP-NAME>/0 pebble plan
 
-    .. tab-item:: Express
-        :sync: express
-
-        .. code-block:: bash
-
-            juju ssh --container app <express-app-name>/0 pebble plan
-
-    .. tab-item:: FastAPI
-        :sync: fastapi
+        **Express, FastAPI, and Go**
 
         .. code-block:: bash
 
-            juju ssh --container app <fastapi-app-name>/0 pebble plan
+            juju ssh --container app <APP-NAME>/0 pebble plan
 
-    .. tab-item:: Flask
-        :sync: flask
-
-        .. code-block:: bash
-
-            juju ssh --container flask-app <flask-app-name>/0 pebble plan
-
-    .. tab-item:: Go
-        :sync: go
+        **Flask**
 
         .. code-block:: bash
 
-            juju ssh --container app <go-app-name>/0 pebble plan
+            juju ssh --container flask-app <APP-NAME>/0 pebble plan
 
-    .. tab-item:: Spring Boot
-        :sync: spring-boot
+        **Spring Boot**
 
         .. code-block:: bash
 
-            juju ssh <spring-boot-app-name>/0 \
-              PEBBLE_SOCKET=/charm/containers/app/pebble.socket /charm/bin/pebble plan
+            juju ssh <APP-NAME>/0 \
+            PEBBLE_SOCKET=/charm/containers/app/pebble.socket /charm/bin/pebble plan
+
+    .. tab-item:: Ubuntu 26.04 LTS
+        :sync: base-26
+
+        **Django, Express, FastAPI, Flask, and Go**
+
+        .. code-block:: bash
+
+            juju ssh --container app <APP-NAME>/0 pebble plan
+
+        **Spring Boot**
+
+        .. code-block:: bash
+
+            juju ssh <APP-NAME>/0 \
+            PEBBLE_SOCKET=/charm/containers/app/pebble.socket /charm/bin/pebble plan
 
 This command provides information on what services you may start in your app
 and what environment variables exist (i.e., what is available for the app to
@@ -174,56 +201,60 @@ SSH into the Juju container
 You can debug the app directly and monitor its status by :vale-ignore:`SSHing` into the
 Juju container:
 
+For ``<FRAMEWORK>``, use ``django``, ``expressjs``, ``fastapi``, ``flask``, or
+``go``.
+
 .. tab-set::
 
-    .. tab-item:: Django
-        :sync: django
+    .. tab-item:: Ubuntu 22.04 LTS and 24.04 LTS
+        :sync: base-22-24
+
+        **Django**
 
         .. code-block:: bash
 
-            juju ssh --container django-app <django-app-name>/0 \
-              pebble exec --context=django -- bash
+            juju ssh --container django-app <APP-NAME>/0 \
+            pebble exec --context=django -- bash
 
-    .. tab-item:: Express
-        :sync: express
-
-        .. code-block:: bash
-
-            juju ssh --container app <express-app-name>/0 \
-              pebble exec --context=expressjs -- bash
-
-    .. tab-item:: FastAPI
-        :sync: fastapi
+        **Express, FastAPI, and Go**
 
         .. code-block:: bash
 
-            juju ssh --container app <fastapi-app-name>/0 \
-              pebble exec --context=fastapi -- bash
+            juju ssh --container app <APP-NAME>/0 \
+            pebble exec --context=<FRAMEWORK> -- bash
 
-    .. tab-item:: Flask
-        :sync: flask
-
-        .. code-block:: bash
-
-            juju ssh --container flask-app <flask-app-name>/0 \
-              pebble exec --context=flask -- bash
-
-    .. tab-item:: Go
-        :sync: go
+        **Flask**
 
         .. code-block:: bash
 
-            juju ssh --container app <go-app-name>/0 \
-              pebble exec --context=go -- bash
+            juju ssh --container flask-app <APP-NAME>/0 \
+            pebble exec --context=flask -- bash
 
-    .. tab-item:: Spring Boot
-        :sync: spring-boot
+        **Spring Boot**
 
         .. code-block:: bash
 
-            juju ssh <spring-boot-app-name>/0 \
-              PEBBLE_SOCKET=/charm/containers/app/pebble.socket \
-              /charm/bin/pebble  exec --context=spring-boot -- bash
+            juju ssh <APP-NAME>/0 \
+            PEBBLE_SOCKET=/charm/containers/app/pebble.socket \
+            /charm/bin/pebble  exec --context=spring-boot -- bash
+
+    .. tab-item:: Ubuntu 26.04 LTS
+        :sync: base-26
+
+        **Django, Express, FastAPI, Flask, and Go**
+
+        .. code-block:: bash
+
+            juju ssh --container app <APP-NAME>/0 \
+            pebble exec --context=<FRAMEWORK> -- bash
+
+        **Spring Boot**
+
+        .. code-block:: bash
+
+            juju ssh <APP-NAME>/0 \
+            PEBBLE_SOCKET=/charm/containers/app/pebble.socket \
+            /charm/bin/pebble  exec --context=spring-boot -- bash
 
 .. important::
 
@@ -235,8 +266,9 @@ Juju container:
 
 If successful, the command opens a SSH shell into the web app. From there,
 you can debug the app itself, manually run an action, or attempt to
-manually start the web app. The web app can be found in the ``/`` directory
-of the container, for instance, ``/django/app``.
+manually start the web app. On Ubuntu 22.04 LTS and 24.04 LTS, the web app can be
+found in the ``/`` directory of the container, for instance, ``/django/app``. On
+Ubuntu 26.04 LTS, it is in ``/app``.
 
 .. seealso::
 
@@ -293,119 +325,41 @@ name of the web app with the ``-c`` option.
 
 .. tab-set::
 
-    .. tab-item:: Django
-        :sync: django
+    .. tab-item:: Ubuntu 22.04 LTS and 24.04 LTS
+        :sync: base-22-24
 
-        .. tab-set::
+        **Django**
 
-            .. tab-item:: MicroK8s
-                :sync: microk8s
+        .. code-block:: bash
 
-                .. code-block:: bash
+            microk8s kubectl logs <pod-name> -n <model-namespace> -c django-app
 
-                    microk8s kubectl logs <pod-name> -n <model-namespace> -c django-app
+        **Express, FastAPI, Go, and Spring Boot**
 
-            .. tab-item:: Canonical K8s
-                :sync: canonical-k8s
+        .. code-block:: bash
 
-                .. code-block:: bash
+            microk8s kubectl logs <pod-name> -n <model-namespace> -c app
 
-                    sudo k8s kubectl logs <pod-name> -n <model-namespace> -c django-app
+        **Flask**
 
-    .. tab-item:: Express
-        :sync: express
+        .. code-block:: bash
 
-        .. tab-set::
+            microk8s kubectl logs <pod-name> -n <model-namespace> -c flask-app
 
-            .. tab-item:: MicroK8s
-                :sync: microk8s
+    .. tab-item:: Ubuntu 26.04 LTS
+        :sync: base-26
 
-                .. code-block:: bash
+        **All frameworks on MicroK8s**
 
-                    microk8s kubectl logs <pod-name> -n <model-namespace> -c app
+        .. code-block:: bash
 
-            .. tab-item:: Canonical K8s
-                :sync: canonical-k8s
+            microk8s kubectl logs <pod-name> -n <model-namespace> -c app
 
-                .. code-block:: bash
+        **All frameworks on Canonical K8s**
 
-                    sudo k8s kubectl logs <pod-name> -n <model-namespace> -c app
+        .. code-block:: bash
 
-    .. tab-item:: FastAPI
-        :sync: fastapi
-
-        .. tab-set::
-
-            .. tab-item:: MicroK8s
-                :sync: microk8s
-
-                .. code-block:: bash
-
-                    microk8s kubectl logs <pod-name> -n <model-namespace> -c app
-
-            .. tab-item:: Canonical K8s
-                :sync: canonical-k8s
-
-                .. code-block:: bash
-
-                    sudo k8s kubectl logs <pod-name> -n <model-namespace> -c app
-
-    .. tab-item:: Flask
-        :sync: flask
-
-        .. tab-set::
-
-            .. tab-item:: MicroK8s
-                :sync: microk8s
-
-                .. code-block:: bash
-
-                    microk8s kubectl logs <pod-name> -n <model-namespace> -c flask-app
-
-            .. tab-item:: Canonical K8s
-                :sync: canonical-k8s
-
-                .. code-block:: bash
-
-                    sudo k8s kubectl logs <pod-name> -n <model-namespace> -c flask-app
-
-    .. tab-item:: Go
-        :sync: go
-
-        .. tab-set::
-
-            .. tab-item:: MicroK8s
-                :sync: microk8s
-
-                .. code-block:: bash
-
-                    microk8s kubectl logs <pod-name> -n <model-namespace> -c app
-
-            .. tab-item:: Canonical K8s
-                :sync: canonical-k8s
-
-                .. code-block:: bash
-
-                    sudo k8s kubectl logs <pod-name> -n <model-namespace> -c app
-
-    .. tab-item:: Spring Boot
-        :sync: spring-boot
-
-        .. tab-set::
-
-            .. tab-item:: MicroK8s
-                :sync: microk8s
-
-                .. code-block:: bash
-
-                    microk8s kubectl logs <pod-name> -n <model-namespace> -c app
-
-            .. tab-item:: Canonical K8s
-                :sync: canonical-k8s
-
-                .. code-block:: bash
-
-                    sudo k8s kubectl logs <pod-name> -n <model-namespace> -c app
+            sudo k8s kubectl logs <pod-name> -n <model-namespace> -c app
 
 .. seealso::
 
@@ -469,6 +423,7 @@ From the list of URLs, look for the endpoint that contains a ``grafana``
 suffix. This URL has the format:
 
 .. terminal::
+    :output-only:
 
     http://<IP_ADDRESS>/<JUJU_MODEL_NAME>-grafana
 
@@ -506,9 +461,10 @@ The logs shown in the dashboard depend on the web framework, but they are
 typically access logs, or the history of the requests sent to your web
 app and their status codes.
 
-The Pebble logs are available via Grafana or Loki and can be viewed in
-the **WebApp Operator** dashboard for Flask and Django.
-For other frameworks, you may access the logs by picking ``loki`` in the
+The Pebble logs are available via Grafana or Loki and can be viewed in the
+**Application Logs** panel of the **WebApp Operator** dashboard.
+The Go dashboard doesn't have this panel. For Go, you may access the logs by
+picking ``loki`` in the
 ``http://<IP_ADDRESS>/<JUJU_MODEL_NAME>-grafana/explore`` page.
 
 .. _use-12-factor-charms-configure-tls:
@@ -524,12 +480,13 @@ charm as a certificate provider.
 First, :ref:`integrate your web app with ingress
 <integrate-web-app-charm-integrate-ingress>`.
 
-Using the `Nginx Ingress Integrator <https://charmhub.io/nginx-ingress-integrator>`_
-charm as an ingress provider, set the hostname with:
+Using the `Gateway API integrator
+<https://charmhub.io/gateway-api-integrator>`__ charm as an ingress provider,
+set the hostname with:
 
 .. code-block:: bash
 
-    juju config nginx-ingress-integrator service-hostname=<yourdomain.example.com>
+    juju config gateway-api-integrator external-hostname=<YOUR-DOMAIN>
 
 Deploy the `Self Signed X.509 Certificates
 <https://charmhub.io/self-signed-certificates>`_ charm and integrate the two charms:
@@ -537,22 +494,23 @@ Deploy the `Self Signed X.509 Certificates
 .. code-block:: bash
 
     juju deploy self-signed-certificates
-    juju integrate self-signed-certificates nginx-ingress-integrator
+    juju integrate self-signed-certificates:certificates \
+      gateway-api-integrator:certificates
 
 Your 12-factor app is now accessible over HTTPS. If you access the external URL of your
-app using HTTP, it returns an HTTP ``308 Permanent Redirect`` status and a redirect to
+app using HTTP, it returns an HTTP ``301 Moved Permanently`` status and a redirect to
 the HTTPS URL. You can access the HTTPS URL of your app with a command like:
 
 .. code-block:: bash
 
-   curl -v --insecure https://<yourdomain.example.com> \
-     --resolve <yourdomain.example.com>:443:<ingress-ip>
+   curl -v --insecure https://<YOUR-DOMAIN> \
+     --resolve <YOUR-DOMAIN>:443:<INGRESS-IP>
 
 .. note::
 
     The ``--insecure`` option is needed because the certificate authority in the
-    ``self-signed-certificate`` charm is not trusted.
-    The ``--resolve <yourdomain.example.com>:443:<ingress-ip>`` option is a way of
+    ``self-signed-certificates`` charm is not trusted.
+    The ``--resolve <YOUR-DOMAIN>:443:<INGRESS-IP>`` option is a way of
     resolving the hostname of the request without
     setting a DNS record.
 
@@ -578,7 +536,8 @@ Celery beat should run in only one unit, while Celery worker servers
 will run in all units.
 
 For a Flask app that has the Celery app in the module
-``webapp.app.celery_app``, you can declare them as services like this:
+``webapp.app.celery_app``, you can declare them as services like this. On
+Ubuntu 26.04 LTS, replace ``/flask/app`` with ``/app`` in ``working-dir``.
 
 .. code-block:: yaml
     :caption: rockcraft.yaml

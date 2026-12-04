@@ -50,7 +50,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Build snap
-        uses: canonical/craft-actions/snapcraft/pack@v1
+        uses: canonical/craft-actions/snapcraft/pack@main
         id: snapcraft
       - name: Upload snap artifact
         uses: actions/upload-artifact@v7

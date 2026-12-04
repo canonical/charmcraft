@@ -52,7 +52,7 @@ jobs:
         run: |
           yq e 'del(.parts.charmcraft."build-environment"[] | select(.UV_NO_BINARY == "true"))' -i snap/snapcraft.yaml
       - name: Build snap
-        uses: canonical/craft-actions/snapcraft/pack@v1
+        uses: canonical/craft-actions/snapcraft/pack@main
         id: snapcraft
       - name: Upload snap artifact
         uses: actions/upload-artifact@v7

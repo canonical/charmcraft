@@ -42,6 +42,7 @@ charmcraft = "charmcraft.application.main:main"
 [dependency-groups]
 dev = [
   "coverage>=7.6.8",
+  "craft-cli[pytest]~=3.5.0",
   "freezegun>=1.5.1",
   "hypothesis>=6.122.1",
   "poetry>=1.8.5",  # Needed for testing the poetry plugin.

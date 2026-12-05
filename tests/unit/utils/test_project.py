@@ -105,6 +105,7 @@ def test_find_charm_sources_duplicates(tmp_path, build_charm_directory):
             ]
         }
     )
+    assert expected.resolution is not None
 
     with raises_craft_error(
         DuplicateCharmsError,

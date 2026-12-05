@@ -18,9 +18,10 @@
 
 import hashlib
 import pathlib
+import re
 
 import pytest
-from craft_cli import CraftError
+from craft_cli.pytest_plugin import raises_craft_error
 
 from charmcraft import const
 from charmcraft.utils.charmlibs import (
@@ -256,11 +257,12 @@ def test_getlibinfo_success_absolute_path(tmp_path, monkeypatch):
 )
 def test_getlibinfo_bad_name(name):
     """Different combinations of a bad library name."""
-    with pytest.raises(CraftError) as err:
+    with raises_craft_error(
+        match=re.escape(
+            f"Charm library name {name!r} must conform to charms.<charm>.vN.<libname>"
+        )
+    ):
         get_lib_info(full_name=name)
-    assert str(err.value) == (
-        f"Charm library name {name!r} must conform to charms.<charm>.vN.<libname>"
-    )
 
 
 def test_getlibinfo_not_importable_charm_name():
@@ -283,11 +285,12 @@ def test_getlibinfo_not_importable_charm_name():
 )
 def test_getlibinfo_bad_path(path):
     """Different combinations of a bad library path."""
-    with pytest.raises(CraftError) as err:
+    with raises_craft_error(
+        match=re.escape(
+            f"Charm library path {path} must conform to lib/charms/<charm>/vN/<libname>.py"
+        )
+    ):
         get_lib_info(lib_path=pathlib.Path(path))
-    assert str(err.value) == (
-        f"Charm library path {path} must conform to lib/charms/<charm>/vN/<libname>.py"
-    )
 
 
 @pytest.mark.parametrize(
@@ -301,11 +304,12 @@ def test_getlibinfo_bad_path(path):
 )
 def test_getlibinfo_bad_api(name):
     """Different combinations of a bad api in the path/name."""
-    with pytest.raises(CraftError) as err:
+    with raises_craft_error(
+        match=re.escape(
+            "The API version in the library path must be 'vN' where N is an integer."
+        )
+    ):
         get_lib_info(full_name=name)
-    assert str(err.value) == (
-        "The API version in the library path must be 'vN' where N is an integer."
-    )
 
 
 def test_getlibinfo_missing_library_from_name():
@@ -347,11 +351,12 @@ def test_getlibinfo_metadata_api_different_path_api(tmp_path, monkeypatch):
     """The API value included in the file is different than the one in the path."""
     monkeypatch.chdir(tmp_path)
     test_path = _create_lib(metadata_api="LIBAPI = 99")
-    with pytest.raises(CraftError) as err:
+    with raises_craft_error(
+        match=re.escape(
+            f"Library {str(test_path)!r} metadata field LIBAPI is different from the version in the path."
+        )
+    ):
         get_lib_info(lib_path=test_path)
-    assert str(err.value) == (
-        f"Library {str(test_path)!r} metadata field LIBAPI is different from the version in the path."
-    )
 
 
 # endregion
@@ -423,9 +428,10 @@ def test_getlibinternals_malformed_content(tmp_path, monkeypatch):
     """Some internals field is not really valid."""
     monkeypatch.chdir(tmp_path)
     test_path = _create_lib(extra_content="  broken \n    python  ")
-    with pytest.raises(CraftError) as err:
+    with raises_craft_error(
+        match=re.escape(rf"Failed to parse Python library {str(test_path)!r}")
+    ):
         get_lib_internals(lib_path=test_path)
-    assert str(err.value) == rf"Failed to parse Python library {str(test_path)!r}"
 
 
 @pytest.mark.parametrize(
@@ -446,11 +452,12 @@ def test_getlibinternals_missing_internals_field(
     monkeypatch.chdir(tmp_path)
     kwargs = dict.fromkeys(empty_args, "")
     test_path = _create_lib(**kwargs)
-    with pytest.raises(CraftError) as err:
+    with raises_craft_error(
+        match=re.escape(
+            f"Library {str(test_path)!r} is missing the mandatory metadata fields: {missing}."
+        )
+    ):
         get_lib_internals(lib_path=test_path)
-    assert str(err.value) == (
-        f"Library {str(test_path)!r} is missing the mandatory metadata fields: {missing}."
-    )
 
 
 @pytest.mark.parametrize("value", ["v3", "-3"])
@@ -458,12 +465,13 @@ def test_getlibinternals_api_bad_value(tmp_path, value, monkeypatch):
     """The API is not a positive integer."""
     monkeypatch.chdir(tmp_path)
     test_path = _create_lib(metadata_api=f"LIBAPI = {value}")
-    with pytest.raises(CraftError) as err:
+    with raises_craft_error(
+        match=re.escape(
+            f"Library {str(test_path)!r} metadata field LIBAPI "
+            "must be a constant assignment of zero or a positive integer."
+        )
+    ):
         get_lib_internals(lib_path=test_path)
-    assert str(err.value) == (
-        f"Library {str(test_path)!r} metadata field LIBAPI "
-        "must be a constant assignment of zero or a positive integer."
-    )
 
 
 @pytest.mark.parametrize("value", ["beta3", "-1"])
@@ -471,23 +479,25 @@ def test_getlibinternals_patch_bad_value(tmp_path, value, monkeypatch):
     """The PATCH is not a positive integer."""
     monkeypatch.chdir(tmp_path)
     test_path = _create_lib(metadata_patch="LIBPATCH = {value}")
-    with pytest.raises(CraftError) as err:
+    with raises_craft_error(
+        match=re.escape(
+            f"Library {str(test_path)!r} metadata field LIBPATCH "
+            "must be a constant assignment of zero or a positive integer."
+        )
+    ):
         get_lib_internals(lib_path=test_path)
-    assert str(err.value) == (
-        f"Library {str(test_path)!r} metadata field LIBPATCH "
-        "must be a constant assignment of zero or a positive integer."
-    )
 
 
 def test_getlibinternals_api_patch_both_zero(tmp_path, monkeypatch):
     """Invalid combination of both API and PATCH being 0."""
     monkeypatch.chdir(tmp_path)
     test_path = _create_lib(metadata_patch="LIBPATCH = 0", metadata_api="LIBAPI = 0")
-    with pytest.raises(CraftError) as err:
+    with raises_craft_error(
+        match=re.escape(
+            f"Library {str(test_path)!r} metadata fields LIBAPI and LIBPATCH cannot both be zero."
+        )
+    ):
         get_lib_internals(lib_path=test_path)
-    assert str(err.value) == (
-        f"Library {str(test_path)!r} metadata fields LIBAPI and LIBPATCH cannot both be zero."
-    )
 
 
 @pytest.mark.parametrize("value", [99, "moño", ""])
@@ -495,12 +505,13 @@ def test_getlibinternals_libid_bad_value(tmp_path, value, monkeypatch):
     """The ID is not really a ASCII nonempty string."""
     monkeypatch.chdir(tmp_path)
     test_path = _create_lib(metadata_id=f"LIBID = {value!r}")
-    with pytest.raises(CraftError) as err:
+    with raises_craft_error(
+        match=re.escape(
+            f"Library {str(test_path)!r} metadata field LIBID "
+            "must be a constant assignment of a non-empty ASCII string."
+        )
+    ):
         get_lib_internals(lib_path=test_path)
-    assert str(err.value) == (
-        f"Library {str(test_path)!r} metadata field LIBID "
-        "must be a constant assignment of a non-empty ASCII string."
-    )
 
 
 def test_getlibinternals_pydeps_complex(tmp_path, monkeypatch):
@@ -537,12 +548,13 @@ def test_getlibinternals_pydeps_bad_value(tmp_path, value, monkeypatch):
     """Different cases with invalid PYDEPS."""
     monkeypatch.chdir(tmp_path)
     test_path = _create_lib(metadata_id=f"PYDEPS = {value}")
-    with pytest.raises(CraftError) as err:
+    with raises_craft_error(
+        match=re.escape(
+            f"Library {str(test_path)!r} metadata field PYDEPS "
+            "must be a constant list of non-empty strings"
+        )
+    ):
         get_lib_internals(lib_path=test_path)
-    assert str(err.value) == (
-        f"Library {str(test_path)!r} metadata field PYDEPS "
-        "must be a constant list of non-empty strings"
-    )
 
 
 # endregion

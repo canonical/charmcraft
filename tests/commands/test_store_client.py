@@ -18,13 +18,14 @@
 
 import base64
 import json
+import re
 from unittest import mock
 from unittest.mock import MagicMock, call, patch
 
 import craft_store
 import pytest
 import requests
-from craft_cli import CraftError
+from craft_cli.pytest_plugin import raises_craft_error
 from requests_toolbelt import MultipartEncoder, MultipartEncoderMonitor
 
 from charmcraft import const
@@ -313,11 +314,12 @@ def test_client_push_response_unsuccessful(tmp_path, client_class):
     )
 
     client = client_class("http://api.test", "https://local.test:1234/")
+    expected_error = (
+        "Server error while pushing file: {'successful': False, 'upload_id': None}"
+    )
     with patch.object(client, "_storage_push", return_value=fake_response):
-        with pytest.raises(CraftError) as error:
+        with raises_craft_error(match=re.escape(expected_error)):
             client.push_file(test_filepath)
-            expected_error = "Server error while pushing file: {'successful': False, 'upload_id': None}"
-            assert str(error.value) == expected_error
 
 
 def test_storage_push_succesful(client_class):
@@ -346,20 +348,18 @@ def test_alternate_auth_login_forbidden(client_class, monkeypatch):
     """Login functionality cannot be used if alternate auth is present."""
     monkeypatch.setenv(const.ALTERNATE_AUTH_ENV_VAR, ENCODED_CREDENTIALS)
     client = client_class("http://api.test", "http://storage.test")
-    with pytest.raises(CraftError) as cm:
-        client.login()
     expected_error = "Cannot login when using alternative auth through CHARMCRAFT_AUTH environment variable."
-    assert str(cm.value) == expected_error
+    with raises_craft_error(match=re.escape(expected_error)):
+        client.login()
 
 
 def test_alternate_auth_logout_forbidden(client_class, monkeypatch):
     """Logout functionality cannot be used if alternate auth is present."""
     monkeypatch.setenv(const.ALTERNATE_AUTH_ENV_VAR, ENCODED_CREDENTIALS)
     client = client_class("http://api.test", "http://storage.test")
-    with pytest.raises(CraftError) as cm:
-        client.logout()
     expected_error = "Cannot logout when using alternative auth through CHARMCRAFT_AUTH environment variable."
-    assert str(cm.value) == expected_error
+    with raises_craft_error(match=re.escape(expected_error)):
+        client.logout()
 
 
 def test_anonymous_client_init():

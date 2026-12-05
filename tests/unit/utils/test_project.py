@@ -14,9 +14,11 @@
 #
 # For further info, check https://github.com/canonical/charmcraft
 import pathlib
+import re
 
 import pytest
 import yaml
+from craft_cli.pytest_plugin import raises_craft_error
 
 from charmcraft import const
 from charmcraft.errors import DuplicateCharmsError, InvalidCharmPathError
@@ -89,7 +91,7 @@ def test_find_charm_sources_non_matching_path(
     assert actual == {}
 
 
-def test_find_charm_sources_duplicates(check, tmp_path, build_charm_directory):
+def test_find_charm_sources_duplicates(tmp_path, build_charm_directory):
     fake_charms = {"charm1": pathlib.Path("charm1")}
     build_charm_directory(tmp_path, fake_charms)
     build_charm_directory(tmp_path, {"charm1": pathlib.Path("charms/charm1")})
@@ -103,12 +105,14 @@ def test_find_charm_sources_duplicates(check, tmp_path, build_charm_directory):
             ]
         }
     )
+    assert expected.resolution is not None
 
-    with pytest.raises(DuplicateCharmsError) as exc_info:
+    with raises_craft_error(
+        DuplicateCharmsError,
+        match=re.escape(expected.args[0]),
+        resolution=re.escape(expected.resolution),
+    ):
         find_charm_sources(tmp_path, fake_charms)
-
-    check.equal(exc_info.value.args, expected.args)
-    check.equal(exc_info.value.resolution, expected.resolution)
 
 
 @pytest.mark.parametrize(
@@ -139,13 +143,11 @@ def test_get_charm_name_from_path_bundle(tmp_path, build_charm_directory, name, 
     build_charm_directory(tmp_path, {name: path}, file_type="bundle")
     full_path = tmp_path / path
 
-    with pytest.raises(InvalidCharmPathError) as exc_info:
+    with raises_craft_error(
+        InvalidCharmPathError,
+        match=re.escape(f"Path does not contain source for a valid charm: {full_path}"),
+    ):
         get_charm_name_from_path(full_path)
-
-    assert (
-        exc_info.value.args[0]
-        == f"Path does not contain source for a valid charm: {full_path}"
-    )
 
 
 @pytest.mark.parametrize(
@@ -163,13 +165,11 @@ def test_get_charm_name_from_path_missing_file(
     full_path = tmp_path / path
     (full_path / del_file).unlink()
 
-    with pytest.raises(InvalidCharmPathError) as exc_info:
+    with raises_craft_error(
+        InvalidCharmPathError,
+        match=re.escape(f"Path does not contain source for a valid charm: {full_path}"),
+    ):
         get_charm_name_from_path(full_path)
-
-    assert (
-        exc_info.value.args[0]
-        == f"Path does not contain source for a valid charm: {full_path}"
-    )
 
 
 @pytest.mark.parametrize(
@@ -188,10 +188,8 @@ def test_get_charm_name_from_path_wrong_name(
     with (full_path / const.METADATA_FILENAME).open("w") as file:
         yaml.safe_dump({"naam": "not a name"}, file)
 
-    with pytest.raises(InvalidCharmPathError) as exc_info:
+    with raises_craft_error(
+        InvalidCharmPathError,
+        match=re.escape(f"Path does not contain source for a valid charm: {full_path}"),
+    ):
         get_charm_name_from_path(full_path)
-
-    assert (
-        exc_info.value.args[0]
-        == f"Path does not contain source for a valid charm: {full_path}"
-    )

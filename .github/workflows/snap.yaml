@@ -192,6 +192,7 @@ jobs:
     with:
       run: ${{ needs.filter.outputs.run-spread-source == 'true' }}
       targets: ${{ needs.spread-select.outputs.targets }}
+      junit-name: source
 
   spread-docs:
     needs: [filter, pack]
@@ -199,6 +200,7 @@ jobs:
     with:
       run: ${{ needs.filter.outputs.run-spread-docs == 'true' }}
       targets: openstack:docs/
+      junit-name: docs
 
   spread-manual:
     needs: [filter, pack]
@@ -211,6 +213,7 @@ jobs:
         openstack:ubuntu-22.04-64:tests/spread/charms/reactive
         openstack:ubuntu-22.04-64:tests/spread/smoketests/parallel-build
         openstack:ubuntu-22.04-64:tests/spread/smoketests/remote-build
+      junit-name: manual
     secrets:
       env: ${{ format('{{"LAUNCHPAD_TOKEN":{0}}}', toJSON(secrets.LAUNCHPAD_TOKEN)) }}
 
@@ -220,6 +223,7 @@ jobs:
     with:
       run: ${{ needs.filter.outputs.run-spread-store == 'true' }}
       targets: openstack:ubuntu-22.04-64:tests/spread/store/
+      junit-name: store
       env: ${{ format('{{"CHARM_DEFAULT_NAME":"gh-ci-charmcraft-charm","STAGING_SSO_USERNAME":{0},"CHARMCRAFT_STORE_SSO_URL":"https://login.staging.ubuntu.com"}}', toJSON(vars.STAGING_SSO_USERNAME)) }}
     secrets:
       env: ${{ format('{{"CHARMCRAFT_AUTH":{0},"CHARMCRAFT_SINGLE_CHARM_AUTH":{1},"STAGING_SSO_PASSWORD":{2}}}', toJSON(secrets.CHARMCRAFT_AUTH), toJSON(secrets.CHARMCRAFT_SINGLE_CHARM_AUTH), toJSON(secrets.STAGING_SSO_PASSWORD)) }}

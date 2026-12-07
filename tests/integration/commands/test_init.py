@@ -30,6 +30,7 @@ import pytest
 import pytest_check
 import yaml
 from craft_application.errors import InitError
+from craft_cli.pytest_plugin import raises_craft_error
 
 import charmcraft
 import charmcraft.application
@@ -294,18 +295,17 @@ def test_spring_boot_24_profile_requires_experimental_flag(
 
 
 def test_unavailable_base_variant(new_path, init_command):
-    with pytest.raises(
+    with raises_craft_error(
         InitError,
         match="Base variant 'ubuntu@25.04' is not available",
-    ) as exc_info:
+        resolution=re.escape(
+            "Choose a different base for this profile.\n"
+            "Available bases are: 'ubuntu@24.04' and 'ubuntu@26.04'"
+        ),
+    ):
         init_command.run(
             create_namespace(profile="flask-framework", base="ubuntu@25.04")
         )
-
-    assert exc_info.value.resolution == (
-        "Choose a different base for this profile.\n"
-        "Available bases are: 'ubuntu@24.04' and 'ubuntu@26.04'"
-    )
 
 
 def test_base_selection_not_available(new_path, init_command):

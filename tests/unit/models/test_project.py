@@ -18,6 +18,7 @@
 import itertools
 import json
 import pathlib
+import re
 import textwrap
 from textwrap import dedent
 from typing import Any
@@ -31,6 +32,7 @@ from craft_application import util
 from craft_application.errors import CraftValidationError
 from craft_application.util import safe_yaml_load
 from craft_cli import CraftError
+from craft_cli.pytest_plugin import raises_craft_error
 from craft_providers import bases
 from hypothesis import strategies
 
@@ -917,10 +919,8 @@ def test_read_charm_from_yaml_file_self_contained_success(tmp_path, filename: st
 def test_read_charm_from_yaml_file_error(filename, errors):
     file_path = pathlib.Path(__file__).parent / "invalid_charms_yaml" / filename
 
-    with pytest.raises(CraftValidationError) as exc:
+    with raises_craft_error(CraftValidationError, match=re.escape(errors)):
         _ = project.CharmcraftProject.from_yaml_file(file_path)
-
-    assert exc.value.args[0] == errors
 
 
 @pytest.mark.parametrize(

@@ -14,10 +14,11 @@
 #
 # For further info, check https://github.com/canonical/charmcraft
 import pathlib
+import re
 from unittest.mock import ANY, call, patch
 
 import pytest
-from craft_cli import CraftError
+from craft_cli.pytest_plugin import raises_craft_error
 from craft_parts import Action, ActionType, PartsError, Step
 
 from charmcraft import const
@@ -28,7 +29,9 @@ def test_partslifecycle_bad_bootstrap(tmp_path):
     fake_error = PartsError("pumba")
     with patch("craft_parts.LifecycleManager.__init__") as mock:
         mock.side_effect = fake_error
-        with pytest.raises(CraftError) as cm:
+        with raises_craft_error(
+            match=re.escape("Error bootstrapping lifecycle manager: pumba")
+        ) as cm:
             lifecycle.PartsLifecycle(
                 all_parts={},
                 work_dir=pathlib.Path("/some/workdir"),
@@ -36,9 +39,7 @@ def test_partslifecycle_bad_bootstrap(tmp_path):
                 project_name="test",
                 ignore_local_sources=["*.charm"],
             )
-        exc = cm.value
-        assert str(exc) == "Error bootstrapping lifecycle manager: pumba"
-        assert exc.__cause__ == fake_error
+        assert cm.value.__cause__ == fake_error
 
 
 def test_partslifecycle_prime_dir(tmp_path):

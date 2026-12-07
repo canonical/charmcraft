@@ -24,6 +24,7 @@ from unittest import mock
 
 import craft_cli.pytest_plugin
 import pytest
+from craft_cli.pytest_plugin import raises_craft_error
 from craft_store import publisher
 
 from charmcraft import errors, utils
@@ -190,12 +191,11 @@ def test_fetchlib_store_not_found(
     """The indicated library is not found in the store."""
     args = argparse.Namespace(library="charms.testcharm.v0.testlib", format=formatted)
 
-    with pytest.raises(errors.LibraryError) as exc_info:
+    with raises_craft_error(
+        errors.LibraryError,
+        match=re.escape("Library charms.testcharm.v0.testlib not found in Charmhub."),
+    ):
         FetchLibCommand(config).run(args)
-
-    assert exc_info.value.args[0] == (
-        "Library charms.testcharm.v0.testlib not found in Charmhub."
-    )
 
 
 @pytest.mark.slow

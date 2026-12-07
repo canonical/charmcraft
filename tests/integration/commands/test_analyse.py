@@ -16,12 +16,13 @@
 
 
 import json
+import re
 import zipfile
 from argparse import ArgumentParser, Namespace
 from pathlib import Path
 
 import pytest
-from craft_cli import CraftError
+from craft_cli.pytest_plugin import raises_craft_error
 
 from charmcraft import linters
 from charmcraft.application.commands.analyse import Analyse
@@ -58,11 +59,12 @@ def test_corrupt_charm(new_path, config):
     charm_file.write_text("this is not a real zip content")
 
     args = Namespace(filepath=charm_file, force=None, format=None, ignore=None)
-    with pytest.raises(CraftError) as cm:
+    with raises_craft_error(
+        match=re.escape(
+            f"Cannot open charm file '{charm_file}': File is not a zip file"
+        )
+    ):
         Analyse(config).run(args)
-    assert str(cm.value) == (
-        f"Cannot open charm file '{charm_file}': File is not a zip file"
-    )
 
 
 def create_a_valid_zip(tmp_path):

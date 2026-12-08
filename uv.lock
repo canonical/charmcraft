@@ -466,6 +466,7 @@ dependencies = [
 dev = [
     { name = "codespell", extra = ["toml"] },
     { name = "coverage" },
+    { name = "craft-cli", extra = ["pytest"] },
     { name = "freezegun" },
     { name = "hypothesis", version = "6.168.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "hypothesis", version = "6.170.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
@@ -594,6 +595,7 @@ requires-dist = [
 dev = [
     { name = "codespell", extras = ["toml"] },
     { name = "coverage", specifier = ">=7.6.8" },
+    { name = "craft-cli", extras = ["pytest"], specifier = "~=3.5.0" },
     { name = "freezegun", specifier = ">=1.5.1" },
     { name = "hypothesis", specifier = ">=6.122.1" },
     { name = "poetry", specifier = ">=1.8.5" },
@@ -1084,6 +1086,11 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/b5/cc/ecfbea8637f6c2725df28818ec9203c32276f95a91ec603c26128e332cc8/craft_cli-3.5.0.tar.gz", hash = "sha256:ecb00fbd80997ab72271145a4049925169cc5b99bc53abc218f2cfcce92edfe2", size = 289642, upload-time = "2026-11-18T20:51:04.29Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/33/92/05eb42e09d833b977ddcaa1ff91f4d729d6e8aa286bbf91f462a6c2e1819/craft_cli-3.5.0-py3-none-any.whl", hash = "sha256:77259e16fe43ecc27971fef5c1062f56017d4594992d02b8add4e7675cf24ad8", size = 49298, upload-time = "2026-11-18T20:51:02.501Z" },
+]
+
+[package.optional-dependencies]
+pytest = [
+    { name = "pytest" },
 ]
 
 [[package]]

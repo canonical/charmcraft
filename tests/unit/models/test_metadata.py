@@ -69,6 +69,11 @@ BASIC_CHARM_DICT = {
             {**BASIC_CHARM_METADATA_DICT, "charm-user": "sudoer"},
             id="sudoer",
         ),
+        pytest.param(
+            {**BASIC_CHARM_DICT, "unitless": True},
+            {**BASIC_CHARM_METADATA_DICT, "unitless": True},
+            id="unitless",
+        ),
     ],
 )
 def test_charm_metadata_from_charm_success(charm_dict, expected):

@@ -10,8 +10,8 @@ Charmcraft.
 Install Charmcraft
 ------------------
 
-Charmcraft can be installed in a few short steps, regardless of if you are installing on
-Linux, macOS, or an isolated environment.
+Charmcraft is installable on all major Linux distributions compatible with systemd and
+on macOS.
 
 - :ref:`how-to-set-up-charmcraft`
 

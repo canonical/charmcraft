@@ -61,8 +61,8 @@ machine.
 
             snap install lxd
 
-        Next, add your user account the the ``lxd`` group and select its group ID so
-        the changes take effect in the current session:
+        Next, add your user account the ``lxd`` group and select its group ID so the
+        changes take effect in the current session:
 
         .. code-block:: bash
 

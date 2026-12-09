@@ -66,7 +66,7 @@ machine.
 
         .. code-block:: bash
 
-            sudo usermod -aG lxd
+            sudo usermod -aG lxd $USER
             newgrp lxd
 
         Finally, initialize LXD:

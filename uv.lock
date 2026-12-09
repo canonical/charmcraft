@@ -22,7 +22,7 @@ conflicts = [[
 constraints = [
     { name = "build", specifier = ">=0.1.0" },
     { name = "cffi", specifier = ">=1.15" },
-    { name = "filelock", marker = "python_full_version >= '3.11'", specifier = ">=4.3.0" },
+    { name = "filelock", marker = "python_full_version >= '3.11'", specifier = ">=4.4.1" },
     { name = "httplib2", specifier = ">=0.20.0" },
     { name = "iniconfig", specifier = ">=1.1.0" },
     { name = "jaraco-classes", specifier = ">=3.2" },

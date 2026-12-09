@@ -333,6 +333,8 @@ intersphinx_mapping = {
     "multipass": ("https://documentation.ubuntu.com/multipass/latest", None),
     "gateway-api-integrator-charm": ("https://canonical.com/juju/docs/gateway-api-integrator-charm/latest/", None),
     "launchpad": ("https://ubuntu.com/docs/launchpad", None),
+    "snap": ("https://snapcraft.io/docs", None),
+    "multipass": ("https://canonical.com/multipass/docs/latest", None),
 }
 
 # Block Intersphinx from looking up external sources with internal references. In other

@@ -13,7 +13,7 @@ Install Charmcraft
 Charmcraft can be installed in a few short steps, regardless of if you are installing on
 Linux, macOS, or an isolated environment.
 
-- :ref:`manage-charmcraft`
+- :ref:`how-to-set-up-charmcraft`
 
 
 Craft
@@ -69,7 +69,7 @@ update a charm to the new base:
 .. toctree::
     :hidden:
 
-    manage-charmcraft
+    set-up-charmcraft
     manage-charms
     Manage 12-factor app charms <manage-web-app-charms/index>
     select-platforms

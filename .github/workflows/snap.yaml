@@ -129,7 +129,7 @@ jobs:
     if: needs.filter.outputs.run-spread-source == 'true'
     runs-on: [self-hosted, spread-enabled]
     outputs:
-      targets: ${{ steps.select.outputs.targets }}
+      systems: ${{ steps.select.outputs.systems }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -137,11 +137,10 @@ jobs:
           fetch-depth: 0
           submodules: true
           persist-credentials: false
-      - name: Find spread targets
+      - name: Find spread systems
         id: select
         run: |
-          targets=$(spread -list openstack: | cut -d: -f2 | sort | uniq | sed 's/^/openstack:/' | tr '\n' ' ' | sed 's/ *$//')
-          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+          echo "systems=$(spread -list openstack: | cut -d: -f2 | sort | uniq | jq --raw-input . | jq --slurp --compact-output)" >> "$GITHUB_OUTPUT"
 
   pack:
     runs-on: ubuntu-24.04
@@ -188,11 +187,16 @@ jobs:
 
   spread-source:
     needs: [filter, spread-select, pack]
+    if: needs.filter.outputs.run-spread-source == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ${{ fromJSON(needs.spread-select.outputs.systems || '[]') }}
     uses: ./.github/workflows/spread.yaml
     with:
-      run: ${{ needs.filter.outputs.run-spread-source == 'true' }}
-      targets: ${{ needs.spread-select.outputs.targets }}
-      junit-name: source
+      run: true
+      targets: openstack:${{ matrix.system }}
+      junit-name: source-${{ matrix.system }}
 
   spread-docs:
     needs: [filter, pack]

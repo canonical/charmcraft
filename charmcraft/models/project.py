@@ -35,7 +35,7 @@ import pydantic
 import pydantic.v1
 from craft_application import errors, models
 from craft_application.models import PlatformsDict, VersionStr
-from craft_application.util import humanize_list, safe_yaml_load
+from craft_application.util import humanize_list, is_managed_mode, safe_yaml_load
 from craft_cli import CraftError, emit
 from pydantic.json_schema import SkipJsonSchema
 from typing_extensions import Self, override
@@ -758,6 +758,11 @@ class CharmProject(CharmcraftProject):
             "Tag your cat pictures with #caturday",
         ],
     )
+    unitless: bool | None = pydantic.Field(
+        default=None,
+        description="(EXPERIMENTAL) Optional boolean to declare the charm unitless.",
+        examples=[True],
+    )
     links: Links | None = pydantic.Field(
         default=None,
         description=textwrap.dedent(
@@ -810,6 +815,14 @@ class CharmProject(CharmcraftProject):
             },
         ],
     )
+
+    @pydantic.model_validator(mode="after")
+    def _warn_unitless_experimental(self) -> Self:
+        if self.unitless is not None and not is_managed_mode():
+            emit.warning(
+                "The 'unitless' field is experimental and is subject to change."
+            )
+        return self
 
 
 def _check_base_is_legacy(base: charmcraft.BaseDict) -> bool:

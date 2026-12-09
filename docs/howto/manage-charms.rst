@@ -641,7 +641,7 @@ Publish a charm
 
 ..
 
-   See more: :ref:`manage-the-current-charmhub-user`
+   See more: :ref:`how-to-log-in-to-charmhub`
 
 2. Register your charm's name (the one you specified in ``charmcraft.yaml`` > ``name``):
 

@@ -35,7 +35,7 @@ import pydantic
 import pydantic.v1
 from craft_application import errors, models
 from craft_application.models import PlatformsDict, VersionStr
-from craft_application.util import humanize_list, safe_yaml_load
+from craft_application.util import humanize_list, is_managed_mode, safe_yaml_load
 from craft_cli import CraftError, emit
 from pydantic.json_schema import SkipJsonSchema
 from typing_extensions import Self, override
@@ -227,11 +227,11 @@ class CharmcraftProject(models.Project, metaclass=abc.ABCMeta):
 
     # Allow setting this - we don't do anything with it though, so we don't show it in the schema.
     version: SkipJsonSchema[VersionStr | None] = None
-    license: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]  # ty: ignore[invalid-mutable-override]
+    license: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]  # ty: ignore[incompatible-mutable-override]
     # These are inside the "links" child model.
-    contact: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]  # ty: ignore[invalid-mutable-override]
-    issues: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]  # ty: ignore[invalid-mutable-override]
-    source_code: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]  # ty: ignore[invalid-mutable-override]
+    contact: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]  # ty: ignore[incompatible-mutable-override]
+    issues: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]  # ty: ignore[incompatible-mutable-override]
+    source_code: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]  # ty: ignore[incompatible-mutable-override]
 
     charm_libs: list[CharmLib] = pydantic.Field(
         default_factory=list, title="List of libraries to use for this charm"
@@ -418,10 +418,10 @@ class CharmProject(CharmcraftProject):
             "mysql-k8s",
         ],
     )
-    summary: CharmcraftSummaryStr = pydantic.Field(  # pyright: ignore[reportGeneralTypeIssues]  # ty: ignore[invalid-mutable-override]
+    summary: CharmcraftSummaryStr = pydantic.Field(  # pyright: ignore[reportGeneralTypeIssues]  # ty: ignore[incompatible-mutable-override]
         description="A brief (one-line) summary of your charm.",
     )
-    description: str = pydantic.Field(  # pyright: ignore[reportGeneralTypeIssues]  # ty: ignore[invalid-mutable-override]
+    description: str = pydantic.Field(  # pyright: ignore[reportGeneralTypeIssues]  # ty: ignore[incompatible-mutable-override]
         description="A multi-line summary of your charm."
     )
 
@@ -758,6 +758,11 @@ class CharmProject(CharmcraftProject):
             "Tag your cat pictures with #caturday",
         ],
     )
+    unitless: bool | None = pydantic.Field(
+        default=None,
+        description="(EXPERIMENTAL) Optional boolean to declare the charm unitless.",
+        examples=[True],
+    )
     links: Links | None = pydantic.Field(
         default=None,
         description=textwrap.dedent(
@@ -811,6 +816,14 @@ class CharmProject(CharmcraftProject):
         ],
     )
 
+    @pydantic.model_validator(mode="after")
+    def _warn_unitless_experimental(self) -> Self:
+        if self.unitless is not None and not is_managed_mode():
+            emit.warning(
+                "The 'unitless' field is experimental and is subject to change."
+            )
+        return self
+
 
 def _check_base_is_legacy(base: charmcraft.BaseDict) -> bool:
     """Check that the given base is a legacy base, usable with 'bases'."""
@@ -863,7 +876,7 @@ class BasesCharm(CharmProject):
         Annotated[BasesConfiguration, pydantic.BeforeValidator(_validate_base)]
     ] = pydantic.Field(min_length=1)
 
-    base: None = None  # ty: ignore[invalid-mutable-override]
+    base: None = None  # ty: ignore[incompatible-mutable-override]
 
     parts: dict[str, dict[str, Any]] = pydantic.Field(
         default={"charm": {"plugin": "charm", "source": "."}},
@@ -893,8 +906,8 @@ class PlatformCharm(CharmProject):
     """Model for defining a charm using Platforms."""
 
     # Silencing pyright because it complains about missing default value
-    base: BaseStr | None = None  # ty: ignore[invalid-mutable-override]
-    build_base: BuildBaseStr | None = None  # ty: ignore[invalid-mutable-override]
+    base: BaseStr | None = None  # ty: ignore[incompatible-mutable-override]
+    build_base: BuildBaseStr | None = None  # ty: ignore[incompatible-mutable-override]
     platforms: PlatformsDict
 
     parts: dict[str, dict[str, Any]] = pydantic.Field(

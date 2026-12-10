@@ -38,7 +38,7 @@ When you're ready to distribute your charm, Charmcraft provides commands to regi
 publish it to Charmhub, and manage its releases.
 
 - :ref:`how-to-build-remotely`
-- :ref:`manage-the-current-charmhub-user`
+- :ref:`how-to-log-in-to-charmhub`
 - :ref:`manage-names`
 - :ref:`how-to-add-an-icon`
 - :ref:`manage-charm-revisions`
@@ -81,7 +81,7 @@ update a charm to the new base:
     pack-a-hooks-based-charm-with-charmcraft
     pack-a-reactive-charm-with-charmcraft
     pack-a-charm-in-a-monorepo
-    manage-the-current-charmhub-user
+    log-in-to-charmhub
     manage-names
     manage-revisions
     manage-channels

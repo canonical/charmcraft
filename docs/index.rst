@@ -147,7 +147,7 @@ Publication
 
     .. slice:: Accounts
 
-        :doc:`howto/manage-the-current-charmhub-user`
+        :doc:`howto/log-in-to-charmhub`
 
     .. slice:: Registration and releases
 

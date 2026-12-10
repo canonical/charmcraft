@@ -35,7 +35,7 @@ saved to with the ``--export`` option.
     charmcraft login --export <path>
 
 By default, the exported credentials are able to perform all the same actions as your
-account. Depending on your use case, it may be best to restrict these to certain charms,
+account. Depending on your needs, it may be best to restrict these to certain charms,
 channels, or specific operations. To limit what can be accessed with the credentials,
 add any of the following options:
 

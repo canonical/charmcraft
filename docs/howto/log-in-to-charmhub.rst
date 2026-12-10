@@ -76,7 +76,7 @@ option:
     * - ``account-view-packages``
       - View charms that the account has owner or collaborator permissions on.
     * - ``package-manage``
-      - Perform any of the following actions prefixed with ``--package-manage-``.
+      - Perform any of the following actions prefixed with ``package-manage-``.
     * - ``package-manage-acl``
       - Add, invite, and remove collaborators.
     * - ``package-manage-metadata``
@@ -86,7 +86,7 @@ option:
     * - ``package-manage-revisions``
       - Upload new blobs and check a revision's upload status.
     * - ``package-view``
-      - Perform any of the following actions prefixed with ``--package-view-``.
+      - Perform any of the following actions prefixed with ``package-view-``.
     * - ``package-view-acl``
       - List the collaborators for a charm.
     * - ``package-view-metadata``

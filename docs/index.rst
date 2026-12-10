@@ -31,7 +31,7 @@ First steps
 
     .. slice:: Installation
 
-        :doc:`Install Charmcraft <howto/manage-charmcraft>`
+        :doc:`howto/set-up-charmcraft`
 
     .. slice:: Crafting language
 

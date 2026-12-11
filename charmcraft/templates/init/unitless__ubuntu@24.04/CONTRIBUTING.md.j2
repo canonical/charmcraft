@@ -1,0 +1,21 @@
+# Contributing
+
+To make contributions to this charm, you'll need a working
+[development setup](https://documentation.ubuntu.com/juju/3.6/howto/manage-your-deployment/#set-up-your-deployment-local-testing-and-development).
+
+## Scriptlets
+
+This charm is unitless: all of its behaviour lives in Starlark scriptlets in the
+`scriptlets` directory, which Juju executes directly. Start with
+`scriptlets/config.star`, which observes `config_changed` and sets the charm
+status, and update it to implement your charm's behaviour.
+
+## Build the charm
+
+Build the charm in this git repository using:
+
+```shell
+charmcraft pack
+```
+
+<!-- You may want to include any contribution/style guidelines in this document>

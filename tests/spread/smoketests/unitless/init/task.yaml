@@ -1,0 +1,29 @@
+summary: pack a charm created by the unitless init profile
+
+prepare: |
+  tests.pkgs install unzip
+  charmcraft init --project-dir=charm --profile=unitless
+
+restore: |
+  pushd charm
+  charmcraft clean
+  popd
+
+  rm -rf charm
+
+execute: |
+  cd charm
+  charmcraft pack --verbose
+  test -f charm_*.charm
+  unzip -l charm_*.charm | MATCH "metadata.yaml"
+  unzip -l charm_*.charm | MATCH "manifest.yaml"
+  unzip -l charm_*.charm | MATCH "config.yaml"
+  unzip -l charm_*.charm | MATCH "scriptlets/config.star"
+  unzip -p charm_*.charm metadata.yaml | MATCH "unitless: true"
+  unzip -p charm_*.charm metadata.yaml | MATCH "unitless >= 1.0"
+  unzip -p charm_*.charm metadata.yaml | MATCH "name: charm"
+  unzip -p charm_*.charm config.yaml | MATCH "token:"
+  # A unitless charm has no operator code, so there's no dispatch mechanism.
+  unzip -l charm_*.charm | NOMATCH "dispatch"
+  unzip -l charm_*.charm | NOMATCH "venv/"
+  test ! -d build

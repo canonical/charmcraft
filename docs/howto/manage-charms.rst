@@ -34,7 +34,8 @@ If the charm name you want is different from the current directory name, don't s
 ``--name`` argument. Otherwise the charm name will match the directory name.
 
 ``<profile>`` can be ``kubernetes`` for a Kubernetes charm, ``machine`` for a machine
-charm, or a 12-factor app charm such as ``flask-framework``. If you don't specify a
+charm, a 12-factor app charm such as ``flask-framework``, or ``unitless`` for a
+unitless charm driven by Juju scriptlets (experimental). If you don't specify a
 profile, you get the ``kubernetes`` profile.
 
 Profiles that support multiple bases use Ubuntu 24.04 LTS by default. To select another

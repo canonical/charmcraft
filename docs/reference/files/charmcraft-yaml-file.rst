@@ -1,5 +1,8 @@
 .. _charmcraft-yaml-file:
 
+.. meta::
+    :description: A reference for the charmcraft.yaml file, which declares information about a charm project in a form that Charmcraft can use to build, validate, and publish the charm.
+
 ``charmcraft.yaml`` file
 ========================
 
@@ -1051,6 +1054,40 @@ to a principal charm.
     .. literalinclude:: charmcraft-sample-charm.yaml
         :start-at: terms:
         :end-before: title: My awesome charm
+
+
+.. _charmcraft-yaml-key-unitless:
+
+``unitless``
+------------
+
+.. important::
+
+    The ``unitless`` key is experimental and is subject to change.
+
+**Status:** Optional.
+
+**Purpose:** The ``unitless`` key declares that a charm has no units. A unitless charm
+has no operator code; Juju executes Starlark scriptlets packed in the charm directly.
+
+**Structure:** The key consists of a single boolean. Set it to ``true`` to declare the
+charm unitless:
+
+.. code-block:: yaml
+
+    unitless: true
+    assumes:
+      - unitless >= 1.0
+
+    parts:
+      charm:
+        plugin: dump
+        source: .
+        prime:
+          - scriptlets
+
+To initialise a unitless charm project, run ``charmcraft init --profile unitless``.
+See :ref:`manage-charms`.
 
 
 .. _charmcraft-yaml-key-title:

@@ -54,10 +54,12 @@ Minor features
 Charmcraft 4.6 brings the following minor changes.
 
 
-<Feature A>
-~~~~~~~~~~~
+New ``unitless`` init profile
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-- <Add a short description of a minor change.>
+- ``charmcraft init --profile unitless`` creates a project for a unitless charm: a
+  charm with no units and no operator code, driven by Juju scriptlets. Experimental,
+  like the ``unitless`` field in ``charmcraft.yaml``.
 
 
 Backwards-incompatible changes

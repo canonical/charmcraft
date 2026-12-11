@@ -60,6 +60,19 @@ BASIC_INIT_FILES = frozenset(
         "tox.ini",
     )
 )
+# A unitless charm has no operator code, so it has no Python project files.
+UNITLESS_INIT_FILES = frozenset(
+    pathlib.Path(p)
+    for p in (
+        ".gitignore",
+        "charmcraft.yaml",
+        "CONTRIBUTING.md",
+        "LICENSE",
+        "README.md",
+        "scriptlets",
+        "scriptlets/config.star",
+    )
+)
 UNKNOWN_AUTHOR_REGEX = re.compile(
     r"^Unable to automatically determine author's name, specify it with --author$"
 )
@@ -87,6 +100,7 @@ ALL_PROFILES = [
     "machine",
     "test-kubernetes",
     "test-machine",
+    "unitless",
 ]
 
 
@@ -246,6 +260,28 @@ def test_profiles_discovered_from_templates(init_command):
     assert init_command.profiles == sorted(ALL_PROFILES)
 
 
+def test_unitless_profile(new_path, init_command):
+    init_command.run(create_namespace(profile="unitless"))
+
+    actual_files = {p.relative_to(new_path) for p in new_path.rglob("*")}
+    assert actual_files == UNITLESS_INIT_FILES
+
+    project = yaml.safe_load((new_path / "charmcraft.yaml").read_text())
+    assert project["type"] == "charm"
+    assert project["name"] == "my-charm"
+    assert project["unitless"] is True
+    assert project["assumes"] == ["unitless >= 1.0"]
+    assert project["parts"]["charm"]["prime"] == ["scriptlets"]
+
+    # The scriptlets are plain files, copied verbatim rather than rendered.
+    for star in ("config.star",):
+        rendered = (new_path / "scriptlets" / star).read_text()
+        template = init_command.parent_template_dir.joinpath(
+            "unitless__ubuntu@24.04", "scriptlets", star
+        ).read_text()
+        assert rendered == template
+
+
 @pytest.mark.parametrize(
     "profile",
     [
@@ -305,6 +341,18 @@ def test_unavailable_base_variant(new_path, init_command):
     assert exc_info.value.resolution == (
         "Choose a different base for this profile.\n"
         "Available bases are: 'ubuntu@24.04' and 'ubuntu@26.04'"
+    )
+
+
+def test_unitless_unavailable_base_variant(new_path, init_command):
+    with pytest.raises(
+        InitError,
+        match="Base variant 'ubuntu@26.04' is not available",
+    ) as exc_info:
+        init_command.run(create_namespace(profile="unitless", base="ubuntu@26.04"))
+
+    assert exc_info.value.resolution == (
+        "Choose a different base for this profile.\nAvailable bases are: 'ubuntu@24.04'"
     )
 
 

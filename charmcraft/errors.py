@@ -19,11 +19,10 @@ import io
 import pathlib
 import shlex
 import subprocess
-import textwrap
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, cast
 
-from craft_cli import CraftError
+from craft_cli import CraftCommandError, CraftError
 from typing_extensions import Self
 
 if TYPE_CHECKING:
@@ -138,7 +137,7 @@ class ExtensionError(CraftError):
     """Error related to extension handling."""
 
 
-class SkopeoError(CraftError):
+class SkopeoError(CraftCommandError):
     """Errors from when we call the skopeo executable."""
 
     @classmethod
@@ -158,11 +157,11 @@ class SkopeoError(CraftError):
             for key, _, value in (token.partition("=") for token in shlex.split(stderr))
         }
         if "msg" in error_parts:
-            return cls(error_parts["msg"])
+            return cls(error_parts["msg"], stderr=stderr)
         else:
             return cls(
                 "Unknown error from skopeo.",
-                details=f"Error from skopeo. Return code {error.returncode}\nError text:\n"
-                + textwrap.indent(error.stderr, "  "),
+                stderr=stderr,
+                details=f"Error from skopeo. Return code {error.returncode}",
                 resolution="Report a bug at https://github.com/canonical/charmcraft/issues",
             )

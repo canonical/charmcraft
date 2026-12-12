@@ -165,6 +165,7 @@ class Skopeo:
                 docs_url=exc.docs_url,
                 doc_slug=exc.doc_slug,
                 logpath_report=exc.logpath_report,
+                stderr=exc.stderr,
             )
 
         if format_template is None:

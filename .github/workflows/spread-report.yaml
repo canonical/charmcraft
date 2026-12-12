@@ -5,9 +5,7 @@ on:
   # reporting must be triggered with workflow_run.
   workflow_run:
     workflows:
-      - "Spread tests for source"
-      - "Spread (manual - large/flaky)"
-      - "Spread tests for docs"
+      - "Snap"
     types: [completed]
 
 permissions:

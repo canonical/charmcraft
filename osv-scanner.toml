@@ -79,3 +79,111 @@ reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
 [[IgnoredVulns]]
 id = "GHSA-wfhq-q4j2-c37m"
 reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-22wc-j8c9-7gxg"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-386w-3w6q-9c53"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-57mc-wxv7-332q"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-5qxg-3g64-7g62"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-6hxh-7x44-pwfg"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-6w8w-m5rc-xhvp"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-7mx6-8qvh-pvc4"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-8f2v-28m2-26xx"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-8gxc-gmm5-cjc4"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-c7vg-7rqj-fjhq"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-cx2x-xp53-fq3w"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-f37p-fqrx-f498"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-f65c-c2qh-wf3m"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-fff3-xpx8-wvvv"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-fmp2-7mgr-gp5h"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-gqj6-5294-r46r"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-h4mc-mqxc-5vrm"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-hjx8-83j4-9x3q"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-j77v-qg7h-37qr"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-jcqr-c9r9-vgjh"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-jw9g-h6rh-jp8v"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-q5j8-xrw5-8mhf"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-qg3h-xpfc-449f"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-qhq2-c99f-cqjv"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-v72p-9mx4-gh3c"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-vggp-mrgc-7g8j"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"
+
+[[IgnoredVulns]]
+id = "GHSA-x3f4-g3q6-f985"
+reason = "filelock>=4.2.0 requires Python >=3.11; Python 3.10 stays on 4.1.0"

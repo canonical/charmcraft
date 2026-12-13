@@ -142,6 +142,14 @@ class CharmcraftInitService(InitService):
                 "The name must start with a lowercase letter "
                 "and contain only alphanumeric characters and hyphens."
             )
+        if name.startswith("test"):
+            # The charm class would then start with "Test", which pytest
+            # tries to collect as a test class in the charm's unit tests.
+            raise CraftError(
+                f"{name} is not a valid charm name for 'charmcraft init'. "
+                "The name must not start with 'test'.",
+                resolution="Put 'test' at the end instead, such as 'snappass-test'.",
+            )
         return name
 
     @override

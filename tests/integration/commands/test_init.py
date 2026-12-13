@@ -411,6 +411,19 @@ def test_bad_name(monkeypatch, new_path, init_command, name):
         init_command.run(create_namespace(name=name))
 
 
+@pytest.mark.parametrize("name", ["test", "test-application", "tester"])
+def test_name_starting_with_test(new_path, init_command, name):
+    """The charm class of such a name would be collected by pytest."""
+    with pytest.raises(errors.CraftError, match="must not start with 'test'"):
+        init_command.run(create_namespace(name=name))
+
+
+def test_name_ending_with_test(new_path, init_command):
+    init_command.run(create_namespace(name="snappass-test"))
+
+    assert (new_path / "charmcraft.yaml").exists()
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason=("Password database only on Unix"))
 @pytest.mark.parametrize("author", VALID_AUTHORS)
 def test_gecos_valid_author(monkeypatch, new_path, init_command, author):

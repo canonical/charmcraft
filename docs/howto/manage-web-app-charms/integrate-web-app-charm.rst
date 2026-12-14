@@ -44,23 +44,29 @@ Integrate with a database
 If you wish to integrate your 12-factor web app with PostgreSQL
 (`machine <https://charmhub.io/postgresql>`_ or
 `k8s <https://charmhub.io/postgresql-k8s>`_
-charm), add the following endpoint definition to your project file:
+charm), follow these steps. The examples build a visitor counter: the app
+records each request to the root endpoint in the database and returns the total
+at the ``/visitors`` endpoint.
+
+Declare the endpoint
+~~~~~~~~~~~~~~~~~~~~
+
+Add the following endpoint definition to your project file:
 
 .. code-block:: yaml
+    :caption: charmcraft.yaml
 
     requires:
       postgresql:
         interface: postgresql_client
-        optional: True
+        optional: false
 
-Provide the integration to your deployed 12-factor app with:
+With ``optional: false``, the charm blocks and doesn't start the app until the
+integration is established. Set ``optional: true`` if your app can start
+without a database.
 
-.. code-block:: bash
-
-    juju integrate <app charm> postgresql
-
-This integration creates the following environment variables you may use to
-configure your 12-factor application.
+After the integration has been established, the charm creates the following
+environment variables you may use to configure your 12-factor application.
 
 - ``POSTGRESQL_DB_CONNECT_STRING``
 - ``POSTGRESQL_DB_SCHEME``
@@ -73,6 +79,232 @@ configure your 12-factor application.
 - ``POSTGRESQL_DB_PASSWORD``
 - ``POSTGRESQL_DB_HOSTNAME``
 - ``POSTGRESQL_DB_PORT``
+
+Create the database tables
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The charm runs a migration script before it starts the app. Use the script to
+create the ``visitors`` table. For details on how the charm picks the script,
+see :ref:`use-12-factor-charms-migrate-workload-database`.
+
+.. tab-set::
+
+    .. tab-item:: Django
+        :sync: django
+
+        Django runs ``python3 manage.py migrate`` before it starts the app, so
+        you don't need a migration script. Define your models as usual, and add
+        ``psycopg2-binary`` to your app's requirements. The generated settings read
+        the database connection from the ``POSTGRESQL_DB_*`` variables.
+
+    .. tab-item:: Express
+        :sync: express
+
+        Create ``migrate.sh`` in the root of your project:
+
+        .. literalinclude:: /reuse/tutorial/fixtures/visitors_migrate.sh
+            :language: bash
+            :caption: migrate.sh
+
+        Make it executable:
+
+        .. code-block:: bash
+
+            chmod u+x migrate.sh
+
+        The script calls ``psql``, so the rock needs the ``postgresql-client`` package.
+        The ``bare`` base in the Ubuntu 26.04 LTS profile also needs a shell, which you
+        can add as a slice. Add the following parts to the end of ``rockcraft.yaml``:
+
+        .. literalinclude:: /reuse/tutorial/fixtures/visitors_rockcraft.yaml
+            :language: yaml
+            :caption: rockcraft.yaml
+
+    .. tab-item:: FastAPI
+        :sync: fastapi
+
+        Create ``migrate.py`` in the root of your project:
+
+        .. literalinclude:: /tutorial/code/fastapi/visitors_migrate.py
+            :language: python
+            :caption: migrate.py
+
+    .. tab-item:: Flask
+        :sync: flask
+
+        Create ``migrate.py`` in the root of your project:
+
+        .. literalinclude:: /tutorial/code/flask/visitors_migrate.py
+            :language: python
+            :caption: migrate.py
+
+    .. tab-item:: Go
+        :sync: go
+
+        Create ``migrate.sh`` in the root of your project:
+
+        .. literalinclude:: /reuse/tutorial/fixtures/visitors_migrate.sh
+            :language: bash
+            :caption: migrate.sh
+
+        Make it executable:
+
+        .. code-block:: bash
+
+            chmod u+x migrate.sh
+
+        The script calls ``psql``, so the rock needs the ``postgresql-client`` package.
+        The ``bare`` base in the Ubuntu 26.04 LTS profile also needs a shell, which you
+        can add as a slice. Add the following parts to the end of ``rockcraft.yaml``:
+
+        .. literalinclude:: /reuse/tutorial/fixtures/visitors_rockcraft.yaml
+            :language: yaml
+            :caption: rockcraft.yaml
+
+    .. tab-item:: Spring Boot
+        :sync: spring-boot
+
+        Spring Boot can generate the tables from your entity classes. Add the
+        following line to ``src/main/resources/application.properties``:
+
+        .. code-block:: properties
+            :caption: application.properties
+
+            spring.jpa.generate-ddl=true
+
+Other migration tools work too. For example, use Alembic for Flask and
+FastAPI, golang-migrate or goose for Go, and Prisma or Knex for Express.
+
+Connect the app to the database
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Update your app to read the connection details from the environment variables,
+record each visit, and add the ``/visitors`` endpoint:
+
+.. tab-set::
+
+    .. tab-item:: Django
+        :sync: django
+
+        In Django, the generated ``DATABASES`` setting already uses the
+        ``POSTGRESQL_DB_*`` variables, so use the Django ORM as you would with any
+        PostgreSQL database.
+
+    .. tab-item:: Express
+        :sync: express
+
+        Install the ``pg-promise`` package:
+
+        .. code-block:: bash
+
+            npm install pg-promise
+
+        .. dropdown:: app/routes/visitors.js
+
+            .. literalinclude:: /tutorial/code/expressjs/visitors.js
+                :language: javascript
+
+        .. dropdown:: app/routes/index.js
+
+            .. literalinclude:: /tutorial/code/expressjs/visitors_index.js
+                :language: javascript
+
+        .. dropdown:: app/app.js
+
+            .. literalinclude:: /tutorial/code/expressjs/visitors_app.js
+                :language: javascript
+
+    .. tab-item:: FastAPI
+        :sync: fastapi
+
+        .. dropdown:: app.py
+
+            .. literalinclude:: /tutorial/code/fastapi/visitors_app.py
+                :language: python
+
+    .. tab-item:: Flask
+        :sync: flask
+
+        .. dropdown:: app.py
+
+            .. literalinclude:: /tutorial/code/flask/visitors_app.py
+                :language: python
+
+    .. tab-item:: Go
+        :sync: go
+
+        Fetch the PostgreSQL driver:
+
+        .. code-block:: bash
+
+            go mod tidy
+
+        .. dropdown:: main.go
+
+            .. literalinclude:: /tutorial/code/go/visitors_main.txt
+                :language: go
+
+    .. tab-item:: Spring Boot
+        :sync: spring-boot
+
+        Add the following to the ``dependencies`` tag of ``pom.xml``:
+
+        .. literalinclude:: /tutorial/code/spring-boot/pom.xml.visitors.dependencies.txt
+            :language: xml
+            :caption: pom.xml
+
+        Then add the following classes to ``src/main/java/com/example/demo/``:
+
+        .. dropdown:: HelloController.java
+
+            .. literalinclude:: /tutorial/code/spring-boot/HelloController.java.visitors.txt
+                :language: java
+
+        .. dropdown:: ApplicationConfig.java
+
+            .. literalinclude:: /tutorial/code/spring-boot/ApplicationConfig.java.visitors.txt
+                :language: java
+
+        .. dropdown:: Visitor.java
+
+            .. literalinclude:: /tutorial/code/spring-boot/Visitor.java.visitors.txt
+                :language: java
+
+        .. dropdown:: VisitorRepository.java
+
+            .. literalinclude:: /tutorial/code/spring-boot/VisitorRepository.java.visitors.txt
+                :language: java
+
+        .. dropdown:: VisitorService.java
+
+            .. literalinclude:: /tutorial/code/spring-boot/VisitorService.java.visitors.txt
+                :language: java
+
+Deploy PostgreSQL and integrate it
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+If you changed your app code or the charm project file, :ref:`rebuild and
+refresh the charm <configure-12-factor-charms-refresh>` first. Then deploy
+PostgreSQL on Kubernetes and integrate it with your app:
+
+.. code-block:: bash
+
+    juju deploy postgresql-k8s --trust --channel 14/stable
+    juju integrate <app charm> postgresql-k8s
+
+Wait until the apps are ``active`` in ``juju status``. The app may stay
+``blocked`` until the database is ready.
+
+Verify the integration. Send a request to the root endpoint, then check the
+visitor count:
+
+.. code-block:: bash
+
+    curl "$APP_URL"
+    curl "${APP_URL%/}/visitors"
+
+The second request returns ``Number of visitors 1``. The number goes up with
+every request to the root endpoint.
 
 .. _integrate-web-app-charm-integrate-ingress:
 
@@ -95,6 +327,21 @@ Then, integrate it with your deployed app:
 
 You don't need to add an endpoint definition to your charm's
 project file.
+
+On Canonical Kubernetes, which provides the ``ck-gateway`` gateway class,
+deploy and configure the Gateway API integrator, then ask it for the app URL:
+
+.. code-block:: bash
+
+    juju deploy gateway-api-integrator --channel=1/edge --trust
+    juju integrate gateway-api-integrator <APP-CHARM>
+    juju config gateway-api-integrator gateway-class=ck-gateway enforce-https=false
+    juju run gateway-api-integrator/leader get-proxied-endpoints
+
+This setup serves HTTP on the cluster's load-balancer address, which suits a
+development environment. In production, set ``external-hostname`` and integrate
+the gateway with a certificates provider so that it serves HTTPS.
+The app URL in the ``proxied-endpoints`` result already includes the routing prefix.
 
 Handle a stripped URL prefix
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~

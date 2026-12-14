@@ -9,15 +9,18 @@ Add a new configuration
 -----------------------
 
 A charm configuration can be added if your 12-factor app
-requires environment variables, for example, to pass a
-token for a service. Add the configuration in ``charmcraft.yaml``:
+requires environment variables, for example, to change the greeting that your
+app returns or to pass a token for a service. This example adds a ``greeting``
+option. Add the configuration in ``charmcraft.yaml``:
 
 .. code-block:: yaml
+    :caption: charmcraft.yaml
 
     config:
       options:
-        token:
-          description: The token for the service.
+        greeting:
+          description: The greeting that the app returns.
+          default: "Hello, world!"
           type: string
 
 .. tab-set::
@@ -32,7 +35,7 @@ token for a service. Add the configuration in ``charmcraft.yaml``:
         ``DJANGO_CONFIG_OPTION_NAME`` where the option name will be
         converted to upper case, dashes will be converted to underscores
         and the ``DJANGO_`` prefix will be added. In the example above,
-        the ``token`` configuration will be mapped as the ``DJANGO_TOKEN``
+        the ``greeting`` configuration will be mapped as the ``DJANGO_GREETING``
         environment variable.
 
         .. seealso::
@@ -48,8 +51,8 @@ token for a service. Add the configuration in ``charmcraft.yaml``:
         ``config-option-name`` will be mapped as ``APP_CONFIG_OPTION_NAME``
         where the option name will be converted to upper case, dashes will be
         converted to underscores and the ``APP_`` prefix will be added. In the
-        example above, the ``token`` configuration will be mapped as the
-        ``APP_TOKEN`` environment variable.
+        example above, the ``greeting`` configuration will be mapped as the
+        ``APP_GREETING`` environment variable.
 
         .. seealso::
 
@@ -64,8 +67,8 @@ token for a service. Add the configuration in ``charmcraft.yaml``:
         called ``config-option-name`` will be mapped as ``APP_CONFIG_OPTION_NAME``
         where the option name will be converted to upper case, dashes will be
         converted to underscores and the ``APP_`` prefix will be added. In the
-        example above, the ``token`` configuration will be mapped as the
-        ``APP_TOKEN`` environment variable.
+        example above, the ``greeting`` configuration will be mapped as the
+        ``APP_GREETING`` environment variable.
 
         .. seealso::
 
@@ -81,8 +84,8 @@ token for a service. Add the configuration in ``charmcraft.yaml``:
         will be mapped as ``FLASK_CONFIG_OPTION_NAME`` where the
         option name will be converted to upper case, dashes will be
         converted to underscores and the ``FLASK_`` prefix will be
-        added. In the example above, the ``token`` configuration will
-        be mapped as the ``FLASK_TOKEN`` environment variable. In
+        added. In the example above, the ``greeting`` configuration will
+        be mapped as the ``FLASK_GREETING`` environment variable. In
         addition to the environment variable, the configuration is
         also available in the Flask variable ``app.config`` without
         the ``FLASK_`` prefix.
@@ -103,8 +106,8 @@ token for a service. Add the configuration in ``charmcraft.yaml``:
         ``config-option-name`` will be mapped as ``APP_CONFIG_OPTION_NAME``
         where the option name will be converted to upper case, dashes will be
         converted to underscores and the ``APP_`` prefix will be added. In the
-        example above, the ``token`` configuration will be mapped as the
-        ``APP_TOKEN`` environment variable.
+        example above, the ``greeting`` configuration will be mapped as the
+        ``APP_GREETING`` environment variable.
 
         .. seealso::
 
@@ -119,18 +122,140 @@ token for a service. Add the configuration in ``charmcraft.yaml``:
         ``config-option-name`` will be mapped as ``APP_CONFIG_OPTION_NAME``
         where the option name will be converted to upper case, dashes will be
         converted to underscores and the ``APP_`` prefix will be added. In the
-        example above, the ``token`` configuration will be mapped as the
-        ``APP_TOKEN`` environment variable.
+        example above, the ``greeting`` configuration will be mapped as the
+        ``APP_GREETING`` environment variable.
 
         .. seealso::
 
             :external+ops:ref:`manage-configuration` in the Ops documentation
 
-The configuration can be set on the deployed charm using:
+After you pack the charm and :ref:`refresh the deployed app
+<configure-12-factor-charms-refresh>`, set the configuration with:
 
 .. code-block:: bash
 
-    juju config <app name> token=<token>
+    juju config <app name> greeting='Hi!'
+
+.. _configure-12-factor-charms-custom-env-var:
+
+Use a different environment variable name
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+With Ubuntu 26.04 LTS, you can choose the name of the environment variable that
+receives a configuration option, rather than use the name that the framework
+prefix generates. This is useful when your app already reads a specific variable.
+
+In ``paas-config.yaml``, beside ``charmcraft.yaml``, map the ``greeting`` option
+to the variable that your app reads:
+
+.. code-block:: yaml
+    :caption: paas-config.yaml
+
+    config:
+      options:
+        greeting:
+          env-var: GREETING_VAR
+
+The charm now passes the value of ``greeting`` to the workload as ``GREETING_VAR``
+without a framework prefix. Because ``paas-config.yaml`` is packaged with the charm,
+changing the mapping requires you to :ref:`repack and refresh the charm
+<configure-12-factor-charms-refresh>`. Changing the value with ``juju config`` doesn't.
+
+Your app then reads the variable by its new name:
+
+.. tab-set::
+
+    .. tab-item:: Django
+        :sync: django
+
+        .. code-block:: python
+
+            greeting = os.environ.get("GREETING_VAR", "Hello, world!")
+
+    .. tab-item:: Express
+        :sync: express
+
+        .. code-block:: javascript
+
+            const greeting = process.env["GREETING_VAR"] || "Hello, world!";
+
+    .. tab-item:: FastAPI
+        :sync: fastapi
+
+        .. code-block:: python
+
+            greeting = os.getenv("GREETING_VAR", "Hello, world!")
+
+    .. tab-item:: Flask
+        :sync: flask
+
+        .. code-block:: python
+
+            greeting = os.getenv("GREETING_VAR", "Hello, world!")
+
+    .. tab-item:: Go
+        :sync: go
+
+        .. code-block:: go
+
+            greeting, found := os.LookupEnv("GREETING_VAR")
+            if !found {
+                greeting = "Hello, world!"
+            }
+
+    .. tab-item:: Spring Boot
+        :sync: spring-boot
+
+        .. code-block:: java
+
+            @Value("${GREETING_VAR:Hello, world!}")
+            private String greeting;
+
+.. seealso::
+
+    :external+12-factor:ref:`ref_paas_config`
+
+.. _configure-12-factor-charms-refresh:
+
+Refresh a deployed charm after a change
+---------------------------------------
+
+After you change your app code, the rock, or the charm, build the new versions and
+refresh the deployed charm. The rock and the charm are separate artifacts: rebuild the
+rock when the app code changes, and repack the charm when ``charmcraft.yaml`` or
+``paas-config.yaml`` changes.
+
+#. If the app changed, increment the ``version`` key in ``rockcraft.yaml``, then pack
+   the rock and copy it to the registry that your cluster pulls from. For example,
+   with the local registry from the :ref:`tutorials <tutorial>`:
+
+   .. code-block:: bash
+
+       rockcraft pack
+       rockcraft.skopeo --insecure-policy copy --dest-tls-verify=false \
+         oci-archive:<app name>_<new version>_$(dpkg --print-architecture).rock \
+         docker://localhost:32000/<app name>:<new version>
+
+   .. note::
+
+       For Spring Boot, run ``rockcraft clean`` before ``rockcraft pack`` to avoid a
+       Maven plugin bug that reuses stale build output.
+
+#. From the charm directory, pack the charm:
+
+   .. code-block:: bash
+
+       charmcraft pack
+
+#. Refresh the deployed app with the new charm and rock:
+
+   .. code-block:: bash
+
+       juju refresh <app name> \
+         --path=./<app name>_$(dpkg --print-architecture).charm \
+         --resource app-image=localhost:32000/<app name>:<new version>
+
+Use ``juju status --watch 2s`` to wait until the app is ``active`` again.
 
 .. _configure-12-factor-charms-add-a-custom-action:
 

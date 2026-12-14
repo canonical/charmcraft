@@ -1,19 +1,12 @@
 .. _write-your-first-kubernetes-charm-for-a-spring-boot-app:
 
 .. meta::
-    :description: Learn the process of building and deploying a Kubernetes charm for a Spring Boot app. In this tutorial, we use the spring-boot-framework extension to package and orchestrate the app.
+    :description: Learn to build and deploy a Spring Boot Kubernetes charm with Charmcraft and Juju, exposed with ingress.
 
 Write your first Kubernetes charm for a Spring Boot app
 =======================================================
 
-.. note::
-
-    For Ubuntu 26.04 LTS, follow the
-    :external+12-factor:ref:`Spring Boot tutorial <tutorial-kubernetes-charm-spring-boot-26-04>`
-    in the 12-Factor app support documentation.
-
-Imagine you have a Spring Boot app backed up by a database
-such as PostgreSQL and need to deploy it. In a traditional setup,
+Imagine you have a Spring Boot app and need to deploy it. In a traditional setup,
 this can be quite a challenge, but with Charmcraft you'll find
 yourself packaging and deploying your Spring Boot app in no time.
 
@@ -38,7 +31,7 @@ What you'll need
 
 - A local system, e.g., a laptop, with AMD64 or ARM64 architecture which
   has sufficient resources to launch a virtual machine with 4 CPUs,
-  8 GB RAM, and a 50 GB disk.
+  8 GB RAM, and a 60 GB disk.
 - Familiarity with Linux.
 
 The RAM and disk space are necessary to set up all the required software and
@@ -48,12 +41,11 @@ than the sufficient resources, the tutorial will take longer to complete.
 What you'll do
 --------------
 
-#. Create a Spring Boot 4.1.0 app.
+#. Create a Spring Boot app.
 #. Use that to create a rock with Rockcraft.
 #. Use that to create a charm with Charmcraft.
-#. Use that to test, deploy, configure, etc., your Spring Boot app on a local
+#. Use that to deploy and expose your Spring Boot app on a local
    Kubernetes cloud with Juju.
-#. Repeat the process, mimicking a real development process.
 
 .. important::
 
@@ -65,11 +57,12 @@ What you'll do
 Set things up
 -------------
 
-.. include:: /reuse/tutorial/setup_edge.rst
+.. include:: /reuse/tutorial/setup_26_04.rst
 .. |12FactorApp| replace:: Spring Boot
+.. |tutorial-vm-disk| replace:: 60G
 
-The ``spring-boot-framework`` extensions for Rockcraft and Charmcraft are still in
-development, so enable experimental extensions for both tools:
+The Ubuntu 26.04 extensions are experimental. Enable them for both tools
+in the terminal where you'll build the rock and charm:
 
 .. literalinclude:: code/spring-boot/task.yaml
     :language: bash
@@ -77,13 +70,18 @@ development, so enable experimental extensions for both tools:
     :end-before: [docs:export-experimental-env-vars-end]
     :dedent: 2
 
+.. note::
+
+    The exports apply only to the current terminal. Run them again in any new
+    terminal where you use Rockcraft or Charmcraft.
+
 Create the Spring Boot app
 --------------------------
 
 Start by creating the "Hello, world" Spring Boot app that will be
 used for this tutorial.
 
-Install ``devpack-for-spring`` and Java.
+Install ``devpack-for-spring`` and Java 25.
 
 .. literalinclude:: code/spring-boot/task.yaml
     :language: bash
@@ -142,7 +140,7 @@ in Multipass:
     :end-before: [docs:curl-spring-boot-end]
     :dedent: 2
 
-The Spring Boot app should respond with ``Hello, world!``
+The Spring Boot app should respond with ``Hello world!``.
 
 The Spring Boot app looks good, so let's stop it for now
 with :kbd:`Ctrl` + :kbd:`C` and close the second terminal.
@@ -168,7 +166,8 @@ From the ``~/spring-boot-hello-world`` directory, initialize the rock:
     :dedent: 2
 
 The ``rockcraft.yaml`` file will automatically be created and set the name
-based on your working directory.
+based on your working directory. Rockcraft also initializes an
+empty Git repository there.
 
 Let's verify that the project file is compatible with your host machine.
 Check the architecture of your system:
@@ -188,11 +187,14 @@ The top of the file should look similar to the following snippet:
 .. code-block:: yaml
     :caption: ~/spring-boot-hello-world/rockcraft.yaml
 
+    # See https://documentation.ubuntu.com/rockcraft/1/reference/extensions/spring-boot-framework
+    # For questions or help, visit https://matrix.to/#/#12-factor-charms:ubuntu.com
+
     name: spring-boot-hello-world
-    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
+    # see https://documentation.ubuntu.com/rockcraft/1/explanation/bases/
     # for more information about bases and using 'bare' bases for chiselled rocks
-    base: bare # as an alternative, a ubuntu base can be used
-    build-base: ubuntu@24.04 # build-base is required when the base is bare
+    base: bare # as an alternative, an ubuntu base can be used
+    build-base: ubuntu@26.04 # build-base is required when the base is bare
     version: '0.1' # just for humans. Semantic versioning is recommended
     summary: A summary of your Spring Boot application # 79 char long summary
     description: |
@@ -227,10 +229,9 @@ minutes to finish.
 Once Rockcraft has finished packing the Spring Boot rock,
 the terminal will respond with something similar to
 ``Packed spring-boot-hello-world_0.1_<architecture>.rock``. The file name
-reflects your system's architecture. After the initial
-pack, subsequent rock packings are faster.
+reflects your system's architecture.
 
-The rock needs to be copied to the local registry. This registry acts as a
+The rock needs to be copied to the local OCI registry. This registry acts as a
 temporary Docker Hub, storing OCI archives so they can be downloaded and
 deployed in the Kubernetes cluster. Copy the rock:
 
@@ -245,9 +246,9 @@ This command contains the following pieces:
 - ``--insecure-policy``: adopts a permissive policy that
   removes the need for a dedicated policy file.
 - ``--dest-tls-verify=false``: disables the need for HTTPS
-  and certificate verification while interacting with the local registry.
+  and verify certificates while interacting with the local OCI registry.
 - ``oci-archive``: specifies the rock we created for our Spring Boot app.
-- ``docker``: specifies the name of the image in the local registry.
+- ``docker``: specifies the name of the image in the local OCI registry.
 
 Create the charm
 ----------------
@@ -265,7 +266,7 @@ Similar to the rock, we'll take advantage of a pre-defined extension in
 Charmcraft with the ``--profile`` flag that caters initial charm files for
 specific web app frameworks. Using the ``spring-boot-framework`` profile,
 Charmcraft automates the creation of the files needed for our charm,
-including a ``charmcraft.yaml`` project file, ``requirements.txt`` and source
+including a ``charmcraft.yaml`` project file, ``pyproject.toml`` and source
 code for the charm. The source code contains the logic required to operate the
 Spring Boot app.
 
@@ -277,7 +278,37 @@ Initialize a charm named ``spring-boot-hello-world``:
     :end-before: [docs:charm-init-end]
     :dedent: 2
 
-The files will automatically be created in your working directory.
+The files will automatically be created in your working directory. The
+``platforms`` key in ``charmcraft.yaml`` must match the architecture of your
+host, like the one in ``rockcraft.yaml``. Edit it if required.
+
+The Ubuntu 26.04 profile uses the uv plugin and ``pyproject.toml`` for
+the charm dependencies. These dependencies are separate from those of
+your web app. Use uv, installed during setup, to create the lockfile before packing:
+
+.. literalinclude:: code/spring-boot/task.yaml
+    :language: bash
+    :start-after: [docs:lock-charm-dependencies]
+    :end-before: [docs:lock-charm-dependencies-end]
+    :dedent: 2
+
+The charm needs to know which port the app listens on. ``paas-config.yaml``
+contains settings that the charm uses to run your app. Charmcraft packages this
+file with the charm, and the charm reads it when configuring the workload. Unlike
+options set with ``juju config``, these settings are part of the packaged charm;
+changing them requires repacking and refreshing it.
+
+Create ``paas-config.yaml`` beside ``charmcraft.yaml`` with the following content
+to set the app's runtime port:
+
+.. literalinclude:: code/spring-boot/task.yaml
+    :caption: ~/spring-boot-hello-world/charm/paas-config.yaml
+    :language: yaml
+    :start-after: cat > paas-config.yaml <<'BASE_PAAS_CONFIG'
+    :end-before: BASE_PAAS_CONFIG
+    :dedent: 2
+
+The ``port`` key replaces the Juju ``app-port`` option.
 
 Check out the contents of ``charmcraft.yaml``:
 
@@ -291,13 +322,15 @@ The top of the file should look similar to the following snippet:
     :caption: ~/spring-boot-hello-world/charm/charmcraft.yaml
 
     # This file configures Charmcraft.
-    # See https://juju.is/docs/sdk/charmcraft-config for guidance.
+    # See https://documentation.ubuntu.com/charmcraft/stable/reference/files/charmcraft-yaml-file/ for guidance.
+    # For questions or help, visit https://matrix.to/#/#12-factor-charms:ubuntu.com
 
     name: spring-boot-hello-world
 
     type: charm
 
-    base: ubuntu@24.04
+    base: ubuntu@26.04
+    charm-user: non-root
 
     # the platforms this charm should be built on and run on.
     # you can check your architecture with `dpkg --print-architecture`
@@ -308,7 +341,11 @@ The top of the file should look similar to the following snippet:
       # s390x:
 
     # (Required)
-    summary: A very short one-line summary of the Spring Boot app.
+    summary: A very short one-line summary of the Spring Boot application.
+
+    # (Required)
+    description: |
+      A comprehensive overview of your Spring Boot application.
 
     ...
 
@@ -322,7 +359,7 @@ project file if required.
     ``spring-boot-framework`` profile? Run ``charmcraft expand-extensions``
     from the ``~/spring-boot-hello-world/charm/`` directory.
 
-Let's :literalref:`pack<ref_commands_pack>` the charm:
+Let's :ref:`pack <ref_commands_pack>` the charm:
 
 .. literalinclude:: code/spring-boot/task.yaml
     :language: bash
@@ -344,8 +381,7 @@ Deploy the Spring Boot app
 
 A Juju model is needed to handle Kubernetes resources while deploying
 the Spring Boot app. The Juju model holds the app along with any supporting
-components. In this tutorial, our model will hold the Spring Boot app, ingress,
-and a PostgreSQL database.
+components. In this tutorial, our model will hold the Spring Boot app and ingress.
 
 Let's create a new model:
 
@@ -383,8 +419,7 @@ its progress:
 
 It can take a couple of minutes for the app to finish the deployment.
 Once the status of the App has gone to ``active``, you can stop watching
-using :kbd:`Ctrl` + :kbd:`C`. To monitor your deployment, keep a
-``juju status`` session active in a second terminal.
+using :kbd:`Ctrl` + :kbd:`C`.
 
 The Spring Boot app should now be running. We can monitor the status of
 the deployment using ``juju status``, which should be similar to the
@@ -398,7 +433,7 @@ following output:
     juju status
 
     Model                    Controller      Cloud/Region        Version  SLA          Timestamp
-    spring-boot-hello-world  dev-controller  k8s-cloud  3.6.6    unsupported  16:22:04+02:00
+    spring-boot-hello-world  dev-controller  k8s  3.6.31    unsupported  16:22:04+02:00
 
     App                      Version  Status  Scale  Charm                    Channel  Rev  Address         Exposed  Message
     spring-boot-hello-world           active      1  spring-boot-hello-world             0  10.152.183.157  no
@@ -407,364 +442,58 @@ following output:
     spring-boot-hello-world/0*  active    idle   10.1.223.117
 
 Let's expose the app using ingress so that we can access it. Deploy the
-``nginx-ingress-integrator`` charm and integrate it with the Spring Boot app:
+``gateway-api-integrator`` charm and integrate it with the Spring Boot app:
 
 .. literalinclude:: code/spring-boot/task.yaml
     :language: bash
-    :start-after: [docs:deploy-nginx]
-    :end-before: [docs:deploy-nginx-end]
+    :start-after: [docs:deploy-gateway]
+    :end-before: [docs:deploy-gateway-end]
     :dedent: 2
 
-The hostname of the app needs to be defined so that it is accessible via
-the ingress. We also route all paths to the app with the ``/.*`` pattern, since a plain ``/`` only matches the root endpoint, and target
-the ``cilium`` ingress class that Canonical Kubernetes uses for its ingress:
+Configure the Gateway API integrator to use Canonical Kubernetes' ``ck-gateway``
+class and serve HTTP on its load-balancer IP address:
 
 .. literalinclude:: code/spring-boot/task.yaml
     :language: bash
-    :start-after: [docs:config-nginx]
-    :end-before: [docs:config-nginx-end]
+    :start-after: [docs:config-gateway]
+    :end-before: [docs:config-gateway-end]
     :dedent: 2
 
-.. note::
+We'll leave ``external-hostname``
+unset, and we won't add a certificates relation for this isolated development VM.
+Use a domain and TLS in production.
 
-    By default, the port for the Spring Boot app should be 8080. If you want to change
-    the default port, it can be done with the configuration option ``app-port`` that
-    will be exposed as the environment variable ``SERVER_PORT`` to the Spring Boot app.
+The port in ``paas-config.yaml`` is 8080. The charm passes it to the app as
+``SERVER_PORT``.
 
-Monitor ``juju status`` until everything has a status of ``active``.
+Monitor ``juju status`` until every app has a status of ``active``. A unit can
+show ``executing`` for a little longer, so wait until it shows ``idle`` before
+you send a request. When the gateway is ready, its message reads
+``Gateway addresses: <address> (enforce-https is set to false)``.
+In the VM terminal, ask the gateway for the published endpoints:
 
-Send a request via the ingress. The following commands reuse the
-``INGRESS_IP`` value you set during setup:
+.. literalinclude:: code/spring-boot/task.yaml
+    :language: bash
+    :start-after: [docs:get-proxied-endpoints]
+    :end-before: [docs:get-proxied-endpoints-end]
+    :dedent: 2
+
+The ``proxied-endpoints`` result contains a JSON object, for example:
+
+.. code-block:: text
+
+    proxied-endpoints: '{"spring-boot-hello-world": {"url": "http://10.115.29.100/spring-boot-hello-world-spring-boot-hello-world"}, "gateway-api-integrator": {"url": "http://10.115.29.100"}}'
+
+.. include:: /reuse/tutorial/gateway_26_04.rst
+
+Open the returned app URL in your host's browser or send a request in the VM
+terminal:
 
 .. code-block:: bash
 
-    curl http://spring-boot-hello-world --resolve spring-boot-hello-world:80:$INGRESS_IP
+    curl "$APP_URL"
 
-The request should return the ``Hello, world!`` greeting.
-
-.. note::
-
-    The ``--resolve spring-boot-hello-world:80:$INGRESS_IP`` option to the ``curl``
-    command is a way of resolving the hostname of the request without
-    setting a DNS record.
-
-
-The development cycle
----------------------
-
-So far, we have worked though the entire cycle, from creating an app to deploying it.
-But now – as in every real-world case – we will go through the experience of
-iterating to develop the app, and deploy each iteration.
-
-Configure the Spring Boot app
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-To demonstrate how to provide a configuration to the Spring Boot app,
-we will make the greeting configurable. We will expect this
-configuration option to be available in the Spring Boot app configuration under the
-keyword ``GREETING``. Return to the ``~/spring-boot-hello-world`` directory
-and replace the code into
-``src/main/java/com/example/demo/HelloController.java`` with the following:
-
-.. literalinclude:: code/spring-boot/HelloController.java.greeting.txt
-    :caption: ~/spring-boot-hello-world/src/main/java/com/example/demo/\
-              HelloController.java
-    :language: java
-
-Update the rock
-~~~~~~~~~~~~~~~
-
-Increment the ``version`` in ``rockcraft.yaml`` to ``0.2`` such that the
-top of the ``rockcraft.yaml`` file looks similar to the following:
-
-.. code-block:: yaml
-    :caption: ~/spring-boot-hello-world/rockcraft.yaml
-    :emphasize-lines: 6
-
-    name: spring-boot-hello-world
-    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
-    # for more information about bases and using 'bare' bases for chiselled rocks
-    base: bare # as an alternative, a ubuntu base can be used
-    build-base: ubuntu@24.04 # build-base is required when the base is bare
-    version: '0.2' # just for humans. Semantic versioning is recommended
-    summary: A summary of your Spring Boot app # 79 char long summary
-    description: |
-        This is spring-boot-hello-world's description. You have a paragraph or two to tell the
-        most important story about it. Keep it under 100 words though,
-        we live in tweetspace and your description wants to look good in the
-        container registries out there.
-    # the platforms this rock should be built on and run on.
-    # you can check your architecture with `dpkg --print-architecture`
-    platforms:
-        amd64:
-        # arm64:
-        # ppc64el:
-        # s390x:
-
-Let's pack and upload the new version of the rock:
-
-.. literalinclude:: code/spring-boot/task.yaml
-    :language: bash
-    :start-after: [docs:skopeo-update]
-    :end-before: [docs:skopeo-update-end]
-    :dedent: 2
-
-Update the charm
-~~~~~~~~~~~~~~~~
-
-Return to the charm directory.
-
-The ``spring-boot-framework`` Charmcraft extension supports adding configurations
-to ``charmcraft.yaml``, which will be passed as environment variables to
-the Spring Boot app. Add the following to the end of the
-``charmcraft.yaml`` file:
-
-.. literalinclude:: code/spring-boot/greeting_charmcraft.yaml
-    :caption: ~/spring-boot-hello-world/charm/charmcraft.yaml
-    :language: yaml
-
-.. note::
-
-    When configuration options are converted to environment variables,
-    their names are automatically capitalized and ``-`` are replaced
-    by ``_``. An ``APP_`` prefix will also be added as a namespace
-    for app configurations.
-
-    In this tutorial, the new ``greeting`` configuration results in an
-    environment variable named ``APP_GREETING``.
-
-We can now pack and deploy the new version of the Spring Boot app:
-
-.. literalinclude:: code/spring-boot/task.yaml
-    :language: bash
-    :start-after: [docs:refresh-deployment]
-    :end-before: [docs:refresh-deployment-end]
-    :dedent: 2
-
-Monitor ``juju status`` until the app goes
-back to ``active`` again. Verify that the new configuration
-has been added:
-
-.. code-block:: bash
-
-    juju config spring-boot-hello-world | grep -A 6 greeting:
-
-Check that the response is still ``Hello, world!`` using:
-
-.. code-block:: bash
-
-    curl http://spring-boot-hello-world --resolve spring-boot-hello-world:80:$INGRESS_IP
-
-Now let's change the greeting:
-
-.. literalinclude:: code/spring-boot/task.yaml
-    :language: bash
-    :start-after: [docs:change-config]
-    :end-before: [docs:change-config-end]
-    :dedent: 2
-
-Wait for the app to restart, then check the response:
-
-.. code-block:: bash
-
-    curl http://spring-boot-hello-world  --resolve spring-boot-hello-world:80:$INGRESS_IP
-
-The response should now return the updated ``Hi!`` greeting.
-
-Integrate with a database
--------------------------
-
-Now let's keep track of how many visitors your app has received.
-This will require integration with a database to keep the visitor count.
-This will require a few changes:
-
-- We will need to create a database migration that creates the ``visitors`` table.
-- We will need to keep track how many times the root endpoint has been called
-  in the database.
-- We will need to add a new endpoint to retrieve the number of visitors from
-  the database.
-
-Let's start with the database migration to create the required tables.
-We will use the auto DDL generation from JPA using the
-property ``spring.jpa.generate-ddl``.
-
-Return to the ``~/spring-boot-hello-world`` directory.
-Add the following line to the ``src/main/resources/application.properties``
-file:
-
-
-.. code-block:: Properties
-    :caption: ~/spring-boot-hello-world/src/main/resources/application.properties
-
-    spring.jpa.generate-ddl=true
-
-To connect the Spring Boot app to PostgreSQL, we need
-Spring Data JPA and the ``postgresl`` driver. We also need the ``h2`` driver
-for the tests to pass. Add the following snippet to the app's ``pom.xml``,
-under the ``dependencies`` tag:
-
-.. literalinclude:: code/spring-boot/pom.xml.visitors.dependencies.txt
-    :caption: ~/spring-boot-hello-world/pom.xml
-    :language: xml
-
-Replace the contents of ``src/main/java/com/example/demo/HelloController.java``
-with the following:
-
-.. dropdown:: ~/spring-boot-hello-world/src/main/java/com/example/demo/\
-              HelloController.java
-
-    .. literalinclude:: code/spring-boot/HelloController.java.visitors.txt
-        :language: java
-
-
-Now we'll create some new classes in the ``src/main/java/com/example/demo/`` directory.
-Create the class ``ApplicationConfig`` in a new
-``ApplicationConfig.java`` file with the following content:
-
-.. dropdown:: ~/spring-boot-hello-world/src/main/java/com/example/demo/\
-              ApplicationConfig.java
-
-    .. literalinclude:: code/spring-boot/ApplicationConfig.java.visitors.txt
-        :language: java
-
-Create the class ``Visitor`` in a new
-``Visitor.java`` file with the following content:
-
-.. dropdown:: ~/spring-boot-hello-world/src/main/java/com/example/demo/\
-              Visitor.java
-
-    .. literalinclude:: code/spring-boot/Visitor.java.visitors.txt
-        :language: java
-
-Create the class ``VisitorRepository`` in a new
-``VisitorRepository.java`` file with the following content:
-
-.. dropdown:: ~/spring-boot-hello-world/src/main/java/com/example/demo/\
-              VisitorRepository.java
-
-    .. literalinclude:: code/spring-boot/VisitorRepository.java.visitors.txt
-        :language: java
-
-Finally, create the class ``VisitorService`` in a new
-``VisitorService.java`` file with the following content:
-
-.. dropdown:: ~/spring-boot-hello-world/src/main/java/com/example/demo/\
-              VisitorService.java
-
-    .. literalinclude:: code/spring-boot/VisitorService.java.visitors.txt
-        :language: java
-
-
-Update the rock again
-~~~~~~~~~~~~~~~~~~~~~
-
-Increment the ``version`` in ``rockcraft.yaml`` to ``0.3`` such that the
-top of the ``rockcraft.yaml`` file looks similar to the following:
-
-.. code-block:: yaml
-    :caption: ~/spring-boot-hello-world/rockcraft.yaml
-    :emphasize-lines: 6
-
-    name: spring-boot-hello-world
-    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
-    # for more information about bases and using 'bare' bases for chiselled rocks
-    base: bare # as an alternative, a ubuntu base can be used
-    build-base: ubuntu@24.04 # build-base is required when the base is bare
-    version: '0.3' # just for humans. Semantic versioning is recommended
-    summary: A summary of your Spring Boot app # 79 char long summary
-    description: |
-        This is spring-boot-hello-world's description. You have a paragraph or two to tell the
-        most important story about it. Keep it under 100 words though,
-        we live in tweetspace and your description wants to look good in the
-        container registries out there.
-    # the platforms this rock should be built on and run on.
-    # you can check your architecture with `dpkg --print-architecture`
-    platforms:
-        amd64:
-        # arm64:
-        # ppc64el:
-        # s390x:
-
-
-Let's pack and upload the new version of the rock:
-
-.. literalinclude:: code/spring-boot/task.yaml
-    :language: bash
-    :start-after: [docs:skopeo-2nd-update]
-    :end-before: [docs:skopeo-2nd-update-end]
-    :dedent: 2
-
-Update the charm again
-~~~~~~~~~~~~~~~~~~~~~~
-
-Return to the charm directory.
-
-The Spring Boot app now requires a database which needs to be declared in the
-``charmcraft.yaml`` file. Open ``charmcraft.yaml`` in a text editor and
-add the following section to the end of the file:
-
-.. literalinclude:: code/spring-boot/visitors_charmcraft.yaml
-    :caption: ~/spring-boot-hello-world/charm/charmcraft.yaml
-    :language: yaml
-
-We can now pack and deploy the new version of the Spring Boot app:
-
-.. literalinclude:: code/spring-boot/task.yaml
-    :language: bash
-    :start-after: [docs:refresh-2nd-deployment]
-    :end-before: [docs:refresh-2nd-deployment-end]
-    :dedent: 2
-
-Now let's deploy PostgreSQL and integrate it with the Spring Boot app:
-
-.. literalinclude:: code/spring-boot/task.yaml
-    :language: bash
-    :start-after: [docs:deploy-postgres]
-    :end-before: [docs:deploy-postgres-end]
-    :dedent: 2
-
-Wait for ``juju status`` to show that the App is ``active`` again.
-During this time, the Spring Boot app may enter a ``blocked`` state as it
-waits to become integrated with the PostgreSQL database. Due to the
-``optional: false`` key in the endpoint definition, the Spring Boot app will not
-start until the database is ready.
-
-Send a request to the endpoint:
-
-.. code-block:: bash
-
-    curl http://spring-boot-hello-world --resolve spring-boot-hello-world:80:$INGRESS_IP
-
-It should still return the ``Hi!`` greeting.
-
-Check the local visitors:
-
-.. code-block:: bash
-
-    curl http://spring-boot-hello-world/visitors --resolve spring-boot-hello-world:80:$INGRESS_IP
-
-This request should return ``Number of visitors 1`` after the
-previous request to the root endpoint.
-This should be incremented each time the root endpoint is requested. If we
-repeat this process, the output should be as follows:
-
-.. terminal::
-    :user: ubuntu
-    :host: charm-dev
-    :dir: ~/spring-boot-hello-world/charm
-
-    curl http://spring-boot-hello-world --resolve spring-boot-hello-world:80:$INGRESS_IP
-
-    Hi!
-
-.. terminal::
-    :user: ubuntu
-    :host: charm-dev
-    :dir: ~/spring-boot-hello-world/charm
-
-    curl http://spring-boot-hello-world/visitors --resolve spring-boot-hello-world:80:$INGRESS_IP
-
-    Number of visitors 2
+The request should return ``Hello world!``.
 
 
 Tear things down
@@ -779,24 +508,26 @@ development process, including:
 - Building the app with Ops code using Charmcraft
 - Deploying the app using Juju
 - Exposing the app using an ingress
-- Configuring the app
-- Integrating the app with a database
 
-If you'd like to quickly tear things down, start by exiting the Multipass VM:
+You can either delete the whole Multipass VM or reset your working environment
+and keep the VM.
+
+To delete the VM, exit it and delete it:
 
 .. code-block:: bash
 
     exit
-
-And then you can proceed with its deletion:
-
-.. code-block:: bash
-
     multipass delete charm-dev
     multipass purge
 
-If you'd like to manually reset your working environment, you can run the
-following in the directory ``~/spring-boot-hello-world/charm`` for the tutorial:
+.. note::
+
+    ``multipass purge`` permanently removes all deleted Multipass instances,
+    not only ``charm-dev``.
+
+To keep the VM and reset only your working environment, run the following in the
+project directory ``~/spring-boot-hello-world/charm``. The commands need the experimental
+extensions, so they set the environment variables again:
 
 .. literalinclude:: code/spring-boot/task.yaml
     :language: bash
@@ -804,14 +535,14 @@ following in the directory ``~/spring-boot-hello-world/charm`` for the tutorial:
     :end-before: [docs:clean-environment-end]
     :dedent: 2
 
-You can also clean up your Multipass instance by exiting and deleting it
-using the same commands as above.
-
 Next steps
 ----------
 
-By the end of this tutorial you will have built a charm and evolved it
-in a number of typical ways. But there is a lot more to explore:
+Please provide feedback about your experience with this tutorial by completing
+the following Google form:
+`26.04 tutorial feedback <https://forms.gle/ogaoc6q1roBxPmEi8>`_
+
+There is a lot more to explore:
 
 .. list-table::
     :widths: 30 30
@@ -821,6 +552,10 @@ in a number of typical ways. But there is a lot more to explore:
       - Visit...
     * - "How do I...?"
       - :ref:`How to manage a 12-factor app charm <manage-12-factor-app-charms>`
+
+        :ref:`Add a configuration <configure-12-factor-charms-add-a-new-configuration>`
+
+        :ref:`Integrate with a database <integrate-web-app-charm-integrate-database>`
     * - "How do I debug?"
       - :ref:`Troubleshoot a 12-factor app charm <use-12-factor-charms-troubleshoot>`
 
@@ -836,5 +571,5 @@ in a number of typical ways. But there is a lot more to explore:
 
         :external+juju:ref:`Juju | Reference <reference>`
     * - "Why...?", "So what?"
-      - :external+12-factor:ref:`12-Factor app principles and support in Charmcraft
+      - :ref:`12-Factor app principles and support in Charmcraft
         and Rockcraft <explanation>`

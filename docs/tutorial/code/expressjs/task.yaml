@@ -5,7 +5,7 @@
 # markers for including said instructions
 # as snippets in the docs.
 ###########################################
-summary: Getting started with ExpressJS tutorial
+summary: Getting started with ExpressJS tutorial on Ubuntu 26.04
 
 kill-timeout: 50m
 
@@ -17,6 +17,11 @@ restore: |
 environment:
 
 execute: |
+  # [docs:export-experimental-env-vars]
+  export ROCKCRAFT_ENABLE_EXPERIMENTAL_EXTENSIONS=1
+  export CHARMCRAFT_ENABLE_EXPERIMENTAL_EXTENSIONS=1
+  # [docs:export-experimental-env-vars-end]
+
   # Move everything to $HOME so that Juju deployment works
   mkdir $HOME/tmp
   mv *.yaml *.js *.sh $HOME/tmp
@@ -44,24 +49,28 @@ execute: |
   cd app
   # [docs:install-init-expressjs-end]
 
+  cp ../initial_index.js routes/index.js
+
   # [docs:build-expressjs]
   npm install
   # [docs:build-expressjs-end]
 
-  npm start >npmoutput.txt 2>&1  </dev/null &
+  node ./bin/www >npmoutput.txt 2>&1 </dev/null &
+  app_pid=$!
 
   retry -n 5 --wait 2 curl --fail localhost:3000
 
   # [docs:curl-expressjs]
-  curl -I localhost:3000
+  curl localhost:3000
   # [docs:curl-expressjs-end]
 
-  kill $!
-  pkill --signal SIGINT node
+  curl localhost:3000 | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Hello world!"; sys.stdout.buffer.write(body)'
+
+  kill "$app_pid"
 
   # [docs:create-rockcraft-yaml]
   cd ..
-  rockcraft init --profile expressjs-framework
+  rockcraft init --profile expressjs-framework --base ubuntu@26.04
   # [docs:create-rockcraft-yaml-end]
 
   sed -i "s/name: .*/name: expressjs-hello-world/g" rockcraft.yaml
@@ -72,7 +81,9 @@ execute: |
   # [docs:pack-end]
 
   # [docs:skopeo-copy]
-  rockcraft.skopeo --insecure-policy copy --dest-tls-verify=false \
+  rockcraft.skopeo copy \
+    --insecure-policy \
+    --dest-tls-verify=false \
     oci-archive:expressjs-hello-world_0.1_$(dpkg --print-architecture).rock \
     docker://localhost:32000/expressjs-hello-world:0.1
   # [docs:skopeo-copy-end]
@@ -83,8 +94,18 @@ execute: |
   # [docs:create-charm-dir-end]
 
   # [docs:charm-init]
-  charmcraft init --profile expressjs-framework --name expressjs-hello-world
+  charmcraft init --profile expressjs-framework --name expressjs-hello-world --base ubuntu@26.04
   # [docs:charm-init-end]
+
+  # [docs:lock-charm-dependencies]
+  uv lock
+  # [docs:lock-charm-dependencies-end]
+
+  # [docs:create-paas-config]
+  cat > paas-config.yaml <<'BASE_PAAS_CONFIG'
+  port: 8080
+  BASE_PAAS_CONFIG
+  # [docs:create-paas-config-end]
 
   # update platforms in charmcraft.yaml file
   sed -i "s/amd64/$(dpkg --print-architecture)/g" charmcraft.yaml
@@ -109,34 +130,45 @@ execute: |
     --resource app-image=localhost:32000/expressjs-hello-world:0.1
   # [docs:deploy-expressjs-app-end]
 
-  # [docs:deploy-nginx]
-  juju deploy nginx-ingress-integrator --channel=latest/stable --trust
-  juju integrate nginx-ingress-integrator expressjs-hello-world
-  # [docs:deploy-nginx-end]
+  # [docs:deploy-gateway]
+  juju deploy gateway-api-integrator --channel=1/edge --trust
+  juju integrate gateway-api-integrator expressjs-hello-world
+  # [docs:deploy-gateway-end]
 
-  # [docs:config-nginx]
-  juju config nginx-ingress-integrator \
-    service-hostname=expressjs-hello-world path-routes='/.*' rewrite-enabled=false rewrite-target=/ \
-    ingress-class=cilium
-  # [docs:config-nginx-end]
+  # [docs:config-gateway]
+  juju config gateway-api-integrator \
+    gateway-class=ck-gateway enforce-https=false
+  # [docs:config-gateway-end]
 
   # give Juju some time to deploy the apps
   juju wait-for application expressjs-hello-world \
   --query='status=="active"' --timeout 10m
-  juju wait-for application nginx-ingress-integrator \
+  juju wait-for application gateway-api-integrator \
   --query='status=="active"' --timeout 10m
 
-  # wait until the endpoint works
-  INGRESS_IP=$(ip -4 route get 2.2.2.2 | grep -oP 'src \K[0-9.]+')
-  retry -n 24 --wait 5 curl --fail -I http://expressjs-hello-world --resolve expressjs-hello-world:80:$INGRESS_IP
+  # [docs:get-proxied-endpoints]
+  juju run gateway-api-integrator/leader get-proxied-endpoints
+  # [docs:get-proxied-endpoints-end]
+
+  APP_URL=$(juju run gateway-api-integrator/leader get-proxied-endpoints --format=json |
+    python3 -c 'import json, sys
+  result, = json.load(sys.stdin).values()
+  assert result["status"] == "completed", result
+  url = json.loads(result["results"]["proxied-endpoints"])[sys.argv[1]]["url"]
+  assert url.startswith("http://") and not any(c.isspace() for c in url), url
+  print(url)
+  ' expressjs-hello-world) || exit 1
+  export APP_URL
 
   # [docs:curl-init-deployment]
-  # Canonical Kubernetes serves the ingress at the VM's address
-  INGRESS_IP=$(ip -4 route get 2.2.2.2 | grep -oP 'src \K[0-9.]+')
-  curl -I http://expressjs-hello-world --resolve expressjs-hello-world:80:$INGRESS_IP
+  curl "$APP_URL"
   # [docs:curl-init-deployment-end]
 
-  cd ..
+  curl "$APP_URL" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Hello world!"; sys.stdout.buffer.write(body)'
+
+  # [docs:return-to-rock-dir]
+  cd ~/expressjs-hello-world
+  # [docs:return-to-rock-dir-end]
   cat greeting_index.js > app/routes/index.js
   sed -i "s/version: .*/version: 0.2/g" rockcraft.yaml
 
@@ -149,6 +181,15 @@ execute: |
 
   cat greeting_charmcraft.yaml >> ./charm/charmcraft.yaml
   cd charm
+  # [docs:configure-greeting]
+  cat > paas-config.yaml <<'GREETING_PAAS_CONFIG'
+  port: 8080
+  config:
+    options:
+      greeting:
+        env-var: GREETING_VAR
+  GREETING_PAAS_CONFIG
+  # [docs:configure-greeting-end]
 
   # [docs:refresh-deployment]
   charmcraft pack
@@ -162,8 +203,7 @@ execute: |
   --query='status=="active"' --timeout 10m
 
   # curl and check that the response is Hello
-  retry -n 24 --wait 5 sh -c "curl http://expressjs-hello-world \
-  --resolve expressjs-hello-world:80:$INGRESS_IP | grep Hello"
+  retry -n 5 --wait 2 sh -c "curl \"$APP_URL\" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b\"Hello, world!\"; sys.stdout.buffer.write(body)'"
 
   # [docs:change-config]
   juju config expressjs-hello-world greeting='Hi!'
@@ -174,28 +214,31 @@ execute: |
   --query='status=="active"' --timeout 10m
 
   # curl and check that the response is now Hi
-  retry -n 24 --wait 5 sh -c "curl http://expressjs-hello-world \
-  --resolve expressjs-hello-world:80:$INGRESS_IP | grep Hi"
+  retry -n 5 --wait 2 sh -c "curl \"$APP_URL\" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b\"Hi!\"; sys.stdout.buffer.write(body)'"
 
   cd ..
   cat visitors_migrate.sh >> app/migrate.sh
+  cd app
 
   # [docs:change-migrate-permissions]
-  chmod u+x app/migrate.sh
+  chmod u+x migrate.sh
   # [docs:change-migrate-permissions-end]
 
-  cat visitors_rockcraft.yaml >> rockcraft.yaml
-  sed -i "s/version: .*/version: 0.3/g" rockcraft.yaml
-
+  cd ..
   cat visitors.js > app/routes/visitors.js
   cat visitors_index.js > app/routes/index.js
   cat visitors_app.js > app/app.js
 
-  pushd app
+  cd app
   # [docs:check-expressjs-app]
   npm install pg-promise
   # [docs:check-expressjs-app-end]
-  popd
+
+  # [docs:return-to-rock-dir-again]
+  cd ~/expressjs-hello-world
+  # [docs:return-to-rock-dir-again-end]
+  cat visitors_rockcraft.yaml >> rockcraft.yaml
+  sed -i "s/version: .*/version: 0.3/g" rockcraft.yaml
 
   # [docs:docker-2nd-update]
   rockcraft pack
@@ -219,7 +262,7 @@ execute: |
   # so we have to wait before integrating.
 
   # [docs:deploy-postgres]
-  juju deploy postgresql-k8s --trust --channel 14/edge
+  juju deploy postgresql-k8s --trust --channel 14/stable
   juju integrate expressjs-hello-world postgresql-k8s
   # [docs:deploy-postgres-end]
 
@@ -230,29 +273,21 @@ execute: |
   --query='status=="active"' --timeout 20m
   juju status --relations
 
-  retry -n 24 --wait 5 sh -c "curl http://expressjs-hello-world \
-  --resolve expressjs-hello-world:80:$INGRESS_IP | grep Hi "
-  curl http://expressjs-hello-world/visitors \
-  --resolve expressjs-hello-world:80:$INGRESS_IP | grep 1
-  curl http://expressjs-hello-world \
-  --resolve expressjs-hello-world:80:$INGRESS_IP | grep Hi
-  curl http://expressjs-hello-world/visitors \
-  --resolve expressjs-hello-world:80:$INGRESS_IP | grep 2
+  curl "$APP_URL" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Hi!"; sys.stdout.buffer.write(body)'
+  curl "${APP_URL%/}/visitors" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Number of visitors 1"; sys.stdout.buffer.write(body)'
+  curl "$APP_URL" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Hi!"; sys.stdout.buffer.write(body)'
+  curl "${APP_URL%/}/visitors" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Number of visitors 2"; sys.stdout.buffer.write(body)'
 
   # [docs:clean-environment]
+  export ROCKCRAFT_ENABLE_EXPERIMENTAL_EXTENSIONS=1
+  export CHARMCRAFT_ENABLE_EXPERIMENTAL_EXTENSIONS=1
   charmcraft clean
   # Back out to main directory for cleanup
   cd ..
   rockcraft clean
-  # exit and delete the charm dir
-  rm -rf charm
-  # delete app directory
-  rm -rf app
   # delete all the files created during the tutorial
-  rm expressjs-hello-world_0.1_$(dpkg --print-architecture).rock \
-    expressjs-hello-world_0.2_$(dpkg --print-architecture).rock \
-    expressjs-hello-world_0.3_$(dpkg --print-architecture).rock \
-    rockcraft.yaml
+  rm -rf charm app .git
+  rm -f expressjs-hello-world_*_$(dpkg --print-architecture).rock rockcraft.yaml
   # Remove the juju model
   juju destroy-model expressjs-hello-world --destroy-storage --no-prompt --force
   # [docs:clean-environment-end]

@@ -9,11 +9,12 @@ import (
 
 func helloWorldHandler(w http.ResponseWriter, req *http.Request) {
   log.Printf("new hello world request")
-  greeting, found := os.LookupEnv("APP_GREETING")
+  greeting, found := os.LookupEnv("GREETING_VAR")
   if !found {
         greeting = "Hello, world!"
   }
-  fmt.Fprintln(w, greeting)
+  w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+  fmt.Fprint(w, greeting)
 }
 
 func main() {

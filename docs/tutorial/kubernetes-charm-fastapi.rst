@@ -1,19 +1,12 @@
 .. _write-your-first-kubernetes-charm-for-a-fastapi-app:
 
 .. meta::
-    :description: Learn the process of building and deploying a Kubernetes charm for a FastAPI app. In this tutorial, we use the fastapi-framework extension to package and orchestrate the app.
+    :description: Learn to build and deploy a FastAPI Kubernetes charm with Charmcraft and Juju, exposed with ingress.
 
 Write your first Kubernetes charm for a FastAPI app
 ===================================================
 
-.. note::
-
-    For Ubuntu 26.04 LTS, follow the
-    :external+12-factor:ref:`FastAPI tutorial <tutorial-kubernetes-charm-fastapi-26-04>`
-    in the 12-Factor app support documentation.
-
-Imagine you have a FastAPI app backed up by a database
-such as PostgreSQL and need to deploy it. In a traditional setup,
+Imagine you have a FastAPI app and need to deploy it. In a traditional setup,
 this can be quite a challenge, but with Charmcraft you'll find
 yourself packaging and deploying your FastAPI app in no time.
 
@@ -42,7 +35,7 @@ What you'll need
 
 - A local system, e.g., a laptop, with AMD64 or ARM64 architecture which
   has sufficient resources to launch a virtual machine with 4 CPUs,
-  8 GB RAM, and a 50 GB disk.
+  8 GB RAM, and a 60 GB disk.
 - Familiarity with Linux.
 
 The RAM and disk space are necessary to set up all the required software and
@@ -52,12 +45,11 @@ than the sufficient resources, the tutorial will take longer to complete.
 What you'll do
 ~~~~~~~~~~~~~~
 
-#. Create a FastAPI app with FastAPI |conf_fastapi_version|.
+#. Create a FastAPI app.
 #. Use that to create a rock with Rockcraft.
 #. Use that to create a charm with Charmcraft.
-#. Use that to test, deploy, configure, etc., your FastAPI app on a local
+#. Use that to deploy and expose your FastAPI app on a local
    Kubernetes cloud with Juju.
-#. Repeat the process, mimicking a real development process.
 
 .. important::
 
@@ -69,17 +61,23 @@ What you'll do
 Set things up
 -------------
 
-.. include:: /reuse/tutorial/setup_edge.rst
+.. include:: /reuse/tutorial/setup_26_04.rst
 .. |12FactorApp| replace:: FastAPI
+.. |tutorial-vm-disk| replace:: 60G
 
-The Ubuntu 26.04 extension for the rock is experimental. Enable it in the
-terminal where you'll build the rock:
+The Ubuntu 26.04 extensions are experimental. Enable them for both tools
+in the terminal where you'll build the rock and charm:
 
 .. literalinclude:: code/fastapi/task.yaml
     :language: bash
     :start-after: [docs:export-experimental-env-vars]
     :end-before: [docs:export-experimental-env-vars-end]
     :dedent: 2
+
+.. note::
+
+    The exports apply only to the current terminal. Run them again in any new
+    terminal where you use Rockcraft or Charmcraft.
 
 Let's create a directory for this tutorial and enter into it:
 
@@ -88,7 +86,7 @@ Let's create a directory for this tutorial and enter into it:
     mkdir fastapi-hello-world
     cd fastapi-hello-world
 
-Finally, install ``python-venv`` and create a virtual environment:
+Finally, install ``python3-venv`` and create a virtual environment:
 
 .. literalinclude:: code/fastapi/task.yaml
     :language: bash
@@ -113,7 +111,7 @@ Then, copy the following text into it, and save:
 .. note::
 
     The ``psycopg2-binary`` package is needed so the FastAPI app can
-    connect to PostgreSQL, which we will do at the end of this tutorial.
+    connect to PostgreSQL if you integrate the app with a database later.
 
 Install the packages:
 
@@ -154,7 +152,7 @@ endpoint. You will need a new terminal for this; use
     :end-before: [docs:curl-fastapi-end]
     :dedent: 2
 
-The FastAPI app should respond with ``{"message":"Hello, world!"}``.
+The FastAPI app should respond with ``Hello world!``.
 
 Close the app
 ~~~~~~~~~~~~~
@@ -183,7 +181,9 @@ From the ``~/fastapi-hello-world`` directory, initialize the rock:
     :dedent: 2
 
 The ``rockcraft.yaml`` file will be automatically created, with the name being
-set based on your working directory.
+set based on your working directory. Rockcraft also initializes an empty Git
+repository there.
+
 
 The Ubuntu 26.04 profile uses a bare runtime base and Ubuntu 26.04 as its
 build environment. Keep these generated settings.
@@ -206,13 +206,16 @@ The top of the file should look similar to the following snippet:
 .. code-block:: yaml
     :caption: ~/fastapi-hello-world/rockcraft.yaml
 
+    # See https://documentation.ubuntu.com/rockcraft/1/reference/extensions/fastapi-framework
+    # For questions or help, visit https://matrix.to/#/#12-factor-charms:ubuntu.com
+
     name: fastapi-hello-world
-    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
+    # see https://documentation.ubuntu.com/rockcraft/1/explanation/bases/
     # for more information about bases and using 'bare' bases for chiselled rocks
     base: bare # as an alternative, an ubuntu base can be used
     build-base: ubuntu@26.04 # build-base is required when the base is bare
     version: '0.1' # just for humans. Semantic versioning is recommended
-    summary: A summary of your FastAPI app # 79 char long summary
+    summary: A summary of your FastAPI application # 79 char long summary
     description: |
         This is fastapi project's description. You have a paragraph or two to tell the
         most important story about it. Keep it under 100 words though,
@@ -248,7 +251,7 @@ the terminal will respond with something similar to
 reflects your system's architecture. After the initial
 pack, subsequent rock packings are faster.
 
-The rock needs to be copied to the local registry. This registry acts as a
+The rock needs to be copied to the local OCI registry. This registry acts as a
 temporary Docker Hub, storing OCI archives so they can be downloaded and
 deployed in the Kubernetes cluster. Copy the rock:
 
@@ -263,9 +266,9 @@ This command contains the following pieces:
 - ``--insecure-policy``: adopts a permissive policy that
   removes the need for a dedicated policy file.
 - ``--dest-tls-verify=false``: disables the need for HTTPS
-  and certificate verification while interacting with the local registry.
+  and verify certificates while interacting with the local OCI registry.
 - ``oci-archive``: specifies the rock we created for our FastAPI app.
-- ``docker``: specifies the name of the image in the local registry.
+- ``docker``: specifies the name of the image in the local OCI registry.
 
 
 Create the charm
@@ -284,7 +287,7 @@ Similar to the rock, we'll take advantage of a pre-defined extension in
 Charmcraft with the ``--profile`` flag that caters initial charm files for
 specific web app frameworks. Using the ``fastapi-framework`` profile,
 Charmcraft automates the creation of the files needed for our charm,
-including a ``charmcraft.yaml`` project file, ``requirements.txt`` and source
+including a ``charmcraft.yaml`` project file, ``pyproject.toml`` and source
 code for the charm. The source code contains the logic required to operate the
 FastAPI app.
 
@@ -296,7 +299,37 @@ Initialize a charm named ``fastapi-hello-world``:
     :end-before: [docs:charm-init-end]
     :dedent: 2
 
-The files will automatically be created in your working directory.
+The files will automatically be created in your working directory. The
+``platforms`` key in ``charmcraft.yaml`` must match the architecture of your
+host, like the one in ``rockcraft.yaml``. Edit it if required.
+
+The Ubuntu 26.04 profile uses the uv plugin and ``pyproject.toml`` for
+the charm dependencies. These dependencies are separate from those of
+your web app. Use uv, installed during setup, to create the lockfile before packing:
+
+.. literalinclude:: code/fastapi/task.yaml
+    :language: bash
+    :start-after: [docs:lock-charm-dependencies]
+    :end-before: [docs:lock-charm-dependencies-end]
+    :dedent: 2
+
+The charm needs to know which port the app listens on. ``paas-config.yaml``
+contains settings that the charm uses to run your app. Charmcraft packages this
+file with the charm, and the charm reads it when configuring the workload. Unlike
+options set with ``juju config``, these settings are part of the packaged charm;
+changing them requires repacking and refreshing it.
+
+Create ``paas-config.yaml`` beside ``charmcraft.yaml`` with the following content
+to set the app's runtime port:
+
+.. literalinclude:: code/fastapi/task.yaml
+    :caption: ~/fastapi-hello-world/charm/paas-config.yaml
+    :language: yaml
+    :start-after: cat > paas-config.yaml <<'BASE_PAAS_CONFIG'
+    :end-before: BASE_PAAS_CONFIG
+    :dedent: 2
+
+The ``port`` key replaces the Juju ``app-port`` option.
 
 Check out the contents of ``charmcraft.yaml``:
 
@@ -310,13 +343,15 @@ The top of the file should look similar to the following snippet:
     :caption: ~/fastapi-hello-world/charm/charmcraft.yaml
 
     # This file configures Charmcraft.
-    # See https://juju.is/docs/sdk/charmcraft-config for guidance.
+    # See https://documentation.ubuntu.com/charmcraft/stable/reference/files/charmcraft-yaml-file/ for guidance.
+    # For questions or help, visit https://matrix.to/#/#12-factor-charms:ubuntu.com
 
     name: fastapi-hello-world
 
     type: charm
 
-    base: ubuntu@24.04
+    base: ubuntu@26.04
+    charm-user: non-root
 
     # the platforms this charm should be built on and run on.
     # you can check your architecture with `dpkg --print-architecture`
@@ -327,7 +362,11 @@ The top of the file should look similar to the following snippet:
       # s390x:
 
     # (Required)
-    summary: A very short one-line summary of the FastAPI app.
+    summary: A very short one-line summary of the FastAPI application.
+
+    # (Required)
+    description: |
+      A comprehensive overview of your FastAPI application.
 
     ...
 
@@ -341,7 +380,7 @@ project file if required.
     ``fastapi-framework`` profile? Run ``charmcraft expand-extensions``
     from the ``~/fastapi-hello-world/charm/`` directory.
 
-Let's :literalref:`pack<ref_commands_pack>` the charm:
+Let's :ref:`pack <ref_commands_pack>` the charm:
 
 .. literalinclude:: code/fastapi/task.yaml
     :language: bash
@@ -369,8 +408,7 @@ to deploy the FastAPI app with Juju.
 
 A Juju model is needed to handle Kubernetes resources while deploying
 the FastAPI app. The Juju model holds the app along with any supporting
-components. In this tutorial, our model will hold the FastAPI app, ingress,
-and a PostgreSQL database.
+components. In this tutorial, our model will hold the FastAPI app and ingress.
 
 Let's create a new model:
 
@@ -410,8 +448,7 @@ its progress:
 
 It can take a couple of minutes for the app to finish the deployment.
 Once the status of the App has gone to ``active``, you can stop watching
-using :kbd:`Ctrl` + :kbd:`C`. To monitor your deployment, keep a
-``juju status`` session active in a second terminal.
+using :kbd:`Ctrl` + :kbd:`C`.
 
 The FastAPI app should now be running. We can monitor the status of
 the deployment using ``juju status``, which should be similar to the following
@@ -425,7 +462,7 @@ output:
     juju status
 
     Model                Controller      Cloud/Region        Version  SLA          Timestamp
-    fastapi-hello-world  dev-controller  k8s-cloud  3.6.2    unsupported  13:45:18+10:00
+    fastapi-hello-world  dev-controller  k8s  3.6.31    unsupported  13:45:18+10:00
 
     App                  Version  Status  Scale  Charm                Channel  Rev  Address        Exposed  Message
     fastapi-hello-world           active      1  fastapi-hello-world             0  10.152.183.53  no
@@ -434,342 +471,79 @@ output:
     fastapi-hello-world/0*  active    idle   10.1.157.75
 
 Let's expose the app using ingress so that we can access it. Deploy the
-``nginx-ingress-integrator`` charm and integrate it with the FastAPI app:
+``gateway-api-integrator`` charm and integrate it with the FastAPI app:
 
 .. literalinclude:: code/fastapi/task.yaml
     :language: bash
-    :start-after: [docs:deploy-nginx]
-    :end-before: [docs:deploy-nginx-end]
+    :start-after: [docs:deploy-gateway]
+    :end-before: [docs:deploy-gateway-end]
     :dedent: 2
 
-The hostname of the app needs to be defined so that it is accessible via
-the ingress. We also route all paths to the app with the ``/.*`` pattern, since a plain ``/`` only matches the root endpoint, and target
-the ``cilium`` ingress class that Canonical Kubernetes uses for its ingress:
+Configure the Gateway API integrator to use Canonical Kubernetes' ``ck-gateway``
+class and serve HTTP on its load-balancer IP address:
 
 .. literalinclude:: code/fastapi/task.yaml
     :language: bash
-    :start-after: [docs:config-nginx]
-    :end-before: [docs:config-nginx-end]
+    :start-after: [docs:config-gateway]
+    :end-before: [docs:config-gateway-end]
     :dedent: 2
 
-Monitor ``juju status`` until everything has a status of ``active``.
+We'll leave ``external-hostname``
+unset, and we won't add a certificates relation for this isolated development VM.
+Use a domain and TLS in production.
 
-Test the deployment by sending a request via the ingress. The following
-commands reuse the ``INGRESS_IP`` value you set during setup:
+Monitor ``juju status`` until every app has a status of ``active``. A unit can
+show ``executing`` for a little longer, so wait until it shows ``idle`` before
+you send a request. When the gateway is ready, its message reads
+``Gateway addresses: <address> (enforce-https is set to false)``.
+In the VM terminal, ask the gateway for the published endpoints:
+
+.. literalinclude:: code/fastapi/task.yaml
+    :language: bash
+    :start-after: [docs:get-proxied-endpoints]
+    :end-before: [docs:get-proxied-endpoints-end]
+    :dedent: 2
+
+The ``proxied-endpoints`` result contains a JSON object, for example:
+
+.. code-block:: text
+
+    proxied-endpoints: '{"fastapi-hello-world": {"url": "http://10.115.29.100/fastapi-hello-world-fastapi-hello-world"}, "gateway-api-integrator": {"url": "http://10.115.29.100"}}'
+
+.. include:: /reuse/tutorial/gateway_26_04.rst
+
+Test the deployment by opening the returned app URL in your host's browser
+or sending a request in the VM terminal:
 
 .. code-block:: bash
 
-    curl http://fastapi-hello-world --resolve fastapi-hello-world:80:$INGRESS_IP
+    curl "$APP_URL"
 
-It should return the ``{"message":"Hello, world!"}`` greeting.
+It should return ``Hello world!``.
 
-.. note::
-
-    The ``--resolve fastapi-hello-world:80:$INGRESS_IP`` option to the ``curl``
-    command is a way of resolving the hostname of the request without
-    setting a DNS record.
-
-
-The development cycle
----------------------
-
-So far, we have worked through the entire cycle, from creating an app to deploying it.
-But now – as in every real-world case – we will go through the experience
-of iterating to develop the app, and deploy each iteration.
-
-
-Provide a configuration
-~~~~~~~~~~~~~~~~~~~~~~~
-
-To demonstrate how to provide a configuration to the FastAPI app,
-we will make the greeting configurable. We will expect this
-configuration option to be available in the FastAPI app configuration under the
-keyword ``APP_GREETING``. Return to the ``~/fastapi-hello-world`` directory
-and copy the following code into ``app.py``:
-
-.. literalinclude:: code/fastapi/greeting_app.py
-    :caption: ~/fastapi-hello-world/app.py
-    :language: python
-
-
-Update the rock
-~~~~~~~~~~~~~~~
-
-Increment the ``version`` in ``rockcraft.yaml`` to ``0.2`` such that the
-top of the ``rockcraft.yaml`` file looks similar to the following:
-
-.. code-block:: yaml
-    :caption: ~/fastapi-hello-world/rockcraft.yaml
-    :emphasize-lines: 6
-
-    name: fastapi-hello-world
-    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
-    # for more information about bases and using 'bare' bases for chiselled rocks
-    base: bare # as an alternative, an ubuntu base can be used
-    build-base: ubuntu@26.04 # build-base is required when the base is bare
-    version: '0.2' # just for humans. Semantic versioning is recommended
-    summary: A summary of your FastAPI app # 79 char long summary
-    description: |
-        This is fastapi project's description. You have a paragraph or two to tell the
-        most important story about it. Keep it under 100 words though,
-        we live in tweetspace and your description wants to look good in the
-        container registries out there.
-    # the platforms this rock should be built on and run on.
-    # you can check your architecture with `dpkg --print-architecture`
-    platforms:
-        amd64:
-        # arm64:
-        # ppc64el:
-        # s390x:
-
-Let's pack and upload the new version of the rock:
-
-.. literalinclude:: code/fastapi/task.yaml
-    :language: bash
-    :start-after: [docs:docker-update]
-    :end-before: [docs:docker-update-end]
-    :dedent: 2
-
-
-Update the charm
-~~~~~~~~~~~~~~~~
-
-Return to the charm directory.
-
-The ``fastapi-framework`` Charmcraft extension supports adding
-configurations to ``charmcraft.yaml`` which will be passed as
-environment variables to the FastAPI app. Add the
-following to the end of the ``charmcraft.yaml`` file:
-
-.. literalinclude:: code/fastapi/greeting_charmcraft.yaml
-    :caption: ~/fastapi-hello-world/charm/charmcraft.yaml
-    :language: yaml
-
-.. note::
-
-    When configuration options are converted to environment variables,
-    their names are automatically capitalized and ``-`` are replaced
-    by ``_``. An ``APP_`` prefix will also be added as a namespace
-    for app configurations.
-
-    In this tutorial, the new ``greeting`` configuration results in an
-    environment variable named ``APP_GREETING``.
-
-We can now pack and deploy the new version of the FastAPI app:
-
-.. literalinclude:: code/fastapi/task.yaml
-    :language: bash
-    :start-after: [docs:refresh-deployment]
-    :end-before: [docs:refresh-deployment-end]
-    :dedent: 2
-
-Monitor ``juju status`` until the app goes
-back to ``active`` again. Verify that the
-new configuration has been added:
-
-.. code-block:: bash
-
-    juju config fastapi-hello-world | grep -A 6 greeting:
-
-Check that the response is still ``{"message":"Hello, world!"}`` using:
-
-.. code-block:: bash
-
-    curl http://fastapi-hello-world --resolve fastapi-hello-world:80:$INGRESS_IP
-
-Now let's change the greeting:
-
-.. literalinclude:: code/fastapi/task.yaml
-    :language: bash
-    :start-after: [docs:change-config]
-    :end-before: [docs:change-config-end]
-    :dedent: 2
-
-Wait for the app to restart, then check the response:
-
-.. code-block:: bash
-
-    curl http://fastapi-hello-world --resolve fastapi-hello-world:80:$INGRESS_IP
-
-The response should now return the updated ``{"message":"Hi!"}`` greeting.
-
-Integrate with a database
--------------------------
-
-Now let's keep track of how many visitors your app has received.
-This will require integration with a database to keep the visitor count.
-This will require a few changes:
-
-- We will need to create a database migration that creates the ``visitors`` table.
-- We will need to keep track of how many times the root endpoint has been called
-  in the database.
-- We will need to add a new endpoint to retrieve the number of visitors from
-  the database.
-
-Let's start with the database migration to create the required tables.
-The charm created by the ``fastapi-framework`` extension will execute the
-``migrate.py`` script if it exists. This script should ensure that the
-database is initialized and ready to be used by the app. We will
-create a ``migrate.py`` file containing this logic.
-
-Return to the ``~/fastapi-hello-world`` directory,
-create the ``migrate.py`` file, open the file using a text editor
-and paste the following code into it:
-
-.. literalinclude:: code/fastapi/visitors_migrate.py
-    :caption: ~/fastapi-hello-world/migrate.py
-    :language: python
-
-.. note::
-
-    The charm will pass the Database connection string in the
-    ``POSTGRESQL_DB_CONNECT_STRING`` environment variable once PostgreSQL has
-    been integrated with the charm.
-
-:ref:`Regarding the migrate.sh file <fastapi-migrate-sh>` describes how to
-use the ``migrate.sh`` file and run CLI tools for database migration in production. Alternatively,
-use a different tooling for migration, for example `Alembic
-<https://alembic.sqlalchemy.org/en/latest/>`__.
-
-Update the rock again
-~~~~~~~~~~~~~~~~~~~~~
-
-Increment the ``version`` in ``rockcraft.yaml`` to ``0.3`` such that the
-top of the ``rockcraft.yaml`` file looks similar to the following:
-
-.. code-block:: yaml
-    :caption: ~/fastapi-hello-world/rockcraft.yaml
-    :emphasize-lines: 6
-
-    name: fastapi-hello-world
-    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
-    # for more information about bases and using 'bare' bases for chiselled rocks
-    base: bare # as an alternative, an ubuntu base can be used
-    build-base: ubuntu@26.04 # build-base is required when the base is bare
-    version: '0.3' # just for humans. Semantic versioning is recommended
-    summary: A summary of your FastAPI app # 79 char long summary
-    description: |
-        This is fastapi project's description. You have a paragraph or two to tell the
-        most important story about it. Keep it under 100 words though,
-        we live in tweetspace and your description wants to look good in the
-        container registries out there.
-    # the platforms this rock should be built on and run on.
-    # you can check your architecture with `dpkg --print-architecture`
-    platforms:
-        amd64:
-        # arm64:
-        # ppc64el:
-        # s390x:
-
-The app code also needs to be updated to keep track of the number of visitors
-and to include a new endpoint to retrieve the number of visitors to the
-app. Open ``app.py`` in a text editor and replace its contents with the
-following code:
-
-.. dropdown:: ~/fastapi-hello-world/app.py
-
-  .. literalinclude:: code/fastapi/visitors_app.py
-      :language: python
-
-Let's pack and upload the new version of the rock:
-
-.. literalinclude:: code/fastapi/task.yaml
-    :language: bash
-    :start-after: [docs:docker-2nd-update]
-    :end-before: [docs:docker-2nd-update-end]
-    :dedent: 2
-
-
-Update the charm again
-~~~~~~~~~~~~~~~~~~~~~~
-
-Return to the charm directory.
-
-The FastAPI app now requires a database which needs to be declared in the
-``charmcraft.yaml`` file. Open ``charmcraft.yaml`` in a text editor and
-add the following section to the end:
-
-.. literalinclude:: code/fastapi/visitors_charmcraft.yaml
-    :caption: ~/fastapi-hello-world/charm/charmcraft.yaml
-    :language: yaml
-
-We can now pack and deploy the new version of the FastAPI app:
-
-.. literalinclude:: code/fastapi/task.yaml
-    :language: bash
-    :start-after: [docs:refresh-2nd-deployment]
-    :end-before: [docs:refresh-2nd-deployment-end]
-    :dedent: 2
-
-Now let's deploy PostgreSQL and integrate it with the FastAPI app:
-
-.. literalinclude:: code/fastapi/task.yaml
-    :language: bash
-    :start-after: [docs:deploy-postgres]
-    :end-before: [docs:deploy-postgres-end]
-    :dedent: 2
-
-Wait for ``juju status`` to show that the App is ``active`` again.
-During this time, the FastAPI app may enter a ``blocked`` state as it
-waits to become integrated with the PostgreSQL database. Due to the
-``optional: false`` key in the endpoint definition, the FastAPI app will not
-start until the database is ready.
-
-Send a request to the endpoint:
-
-.. code-block:: bash
-
-    curl http://fastapi-hello-world --resolve fastapi-hello-world:80:$INGRESS_IP
-
-It should still return the ``{"message":"Hi!"}`` greeting.
-
-Check the local visitors:
-
-.. code-block:: bash
-
-    curl http://fastapi-hello-world/visitors --resolve fastapi-hello-world:80:$INGRESS_IP
-
-This request should return
-``{"count":1}`` after the previous request to the root endpoint. This should
-be incremented each time the root endpoint is requested. If we repeat
-this process, the output should be as follows:
-
-.. terminal::
-    :user: ubuntu
-    :host: charm-dev
-    :dir: ~/fastapi-hello-world/charm
-
-    curl http://fastapi-hello-world --resolve fastapi-hello-world:80:$INGRESS_IP
-
-    {"message":"Hi!"}
-
-.. terminal::
-    :user: ubuntu
-    :host: charm-dev
-    :dir: ~/fastapi-hello-world/charm
-
-    curl http://fastapi-hello-world/visitors --resolve fastapi-hello-world:80:$INGRESS_IP
-
-    {"count":2}
 
 Tear things down
 ----------------
 
-If you'd like to quickly tear things down, start by exiting the Multipass VM:
+You can either delete the whole Multipass VM or reset your working environment
+and keep the VM.
+
+To delete the VM, exit it and delete it:
 
 .. code-block:: bash
 
     exit
-
-And then you can proceed with its deletion:
-
-.. code-block:: bash
-
     multipass delete charm-dev
     multipass purge
 
-If you'd like to manually reset your working environment, you can run the
-following in the project directory ``~/fastapi-hello-world`` for the tutorial:
+.. note::
+
+    ``multipass purge`` permanently removes all deleted Multipass instances,
+    not only ``charm-dev``.
+
+To keep the VM and reset only your working environment, run the following in the
+project directory ``~/fastapi-hello-world/charm``. The commands need the experimental
+extensions, so they set the environment variables again:
 
 .. literalinclude:: code/fastapi/task.yaml
     :language: bash
@@ -777,14 +551,11 @@ following in the project directory ``~/fastapi-hello-world`` for the tutorial:
     :end-before: [docs:clean-environment-end]
     :dedent: 2
 
-You can also clean up your Multipass instance by exiting and deleting it
-using the same commands as above.
-
 Conclusion and next steps
 -------------------------
 
-You've reached the end of this tutorial. You made it through the entire
-development process, including:
+You've reached the end of this tutorial. You made it through the
+following steps:
 
 - Creating a FastAPI app
 - Deploying the app locally
@@ -792,11 +563,12 @@ development process, including:
 - Building the app with Ops code using Charmcraft
 - Deploying the app using Juju
 - Exposing the app using an ingress
-- Configuring the app
-- Integrating the app with a database
 
-By the end of this tutorial, you built a charm and evolved it
-in a number of typical ways, but there is a lot more to explore:
+Please provide feedback about your experience with this tutorial by completing
+the following Google form:
+`26.04 tutorial feedback <https://forms.gle/ogaoc6q1roBxPmEi8>`_
+
+There is a lot more to explore:
 
 .. list-table::
     :widths: 30 30
@@ -806,6 +578,10 @@ in a number of typical ways, but there is a lot more to explore:
       - Visit...
     * - "How do I...?"
       - :ref:`How to manage a 12-factor app charm <manage-12-factor-app-charms>`
+
+        :ref:`Add a configuration <configure-12-factor-charms-add-a-new-configuration>`
+
+        :ref:`Integrate with a database <integrate-web-app-charm-integrate-database>`
     * - "How do I debug?"
       - :ref:`Troubleshoot a 12-factor app charm <use-12-factor-charms-troubleshoot>`
 
@@ -821,5 +597,5 @@ in a number of typical ways, but there is a lot more to explore:
 
         :external+juju:ref:`Juju | Reference <reference>`
     * - "Why...?", "So what?"
-      - :external+12-factor:ref:`12-Factor app principles and support in Charmcraft
+      - :ref:`12-Factor app principles and support in Charmcraft
         and Rockcraft <explanation>`

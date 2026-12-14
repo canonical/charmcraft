@@ -13,8 +13,9 @@ best way to start.
 ------------------------
 
 With Charmcraft extensions, you can charm 12-factor web applications with just a few
-modifications to the YAML template content. To get started, check out the tutorial for
-your desired web framework:
+modifications to the YAML template content. Each tutorial takes a "Hello, world" app
+from source to a running, exposed Kubernetes charm on Ubuntu 26.04 LTS. To get started,
+check out the tutorial for your desired web framework:
 
 - :ref:`write-your-first-kubernetes-charm-for-a-django-app`
 - :ref:`write-your-first-kubernetes-charm-for-a-expressjs-app`
@@ -23,6 +24,9 @@ your desired web framework:
 - :ref:`write-your-first-kubernetes-charm-for-a-go-app`
 - :ref:`write-your-first-kubernetes-charm-for-a-spring-boot-app`
 
+
+Once you have a running charm, the :ref:`how-to guides <manage-12-factor-app-charms>`
+show you how to configure it, integrate it with a database, and keep it up to date.
 
 .. toctree::
     :hidden:

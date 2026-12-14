@@ -1,16 +1,10 @@
 .. _write-your-first-kubernetes-charm-for-a-django-app:
 
 .. meta::
-    :description: Learn the process of building and deploying a Kubernetes charm for a Django app. In this tutorial, we use the django-framework extension to package and orchestrate the app.
+    :description: Learn to build and deploy a Django Kubernetes charm with Charmcraft and Juju, integrated with PostgreSQL.
 
 Write your first Kubernetes charm for a Django app
 ==================================================
-
-.. note::
-
-    For Ubuntu 26.04 LTS, follow the
-    :external+12-factor:ref:`Django tutorial <tutorial-kubernetes-charm-django-26-04>`
-    in the 12-Factor app support documentation.
 
 Imagine you have a Django app backed up by a database such as
 PostgreSQL and need to deploy it. In a traditional setup, this can be
@@ -42,7 +36,7 @@ What you'll need
 
 - A local system, e.g., a laptop, with AMD64 or ARM64 architecture
   which has sufficient resources to launch a virtual machine with 4
-  CPUs, 8 GB RAM, and a 50 GB disk.
+  CPUs, 8 GB RAM, and a 60 GB disk.
 - Familiarity with Linux.
 
 The RAM and disk space are necessary to set up all the required software and
@@ -52,12 +46,11 @@ than the sufficient resources, the tutorial will take longer to complete.
 What you'll do
 ~~~~~~~~~~~~~~
 
-#. Create a Django app with Django |conf_django_version|.
+#. Create a Django app.
 #. Use that to create a rock with Rockcraft.
 #. Use that to create a charm with Charmcraft.
-#. Use that to test, deploy, configure, etc., your Django app on a local
+#. Use that to deploy and expose your Django app on a local
    Kubernetes cloud with Juju.
-#. Repeat the process, mimicking a real development process.
 
 .. important::
 
@@ -69,8 +62,23 @@ What you'll do
 Set things up
 -------------
 
-.. include:: /reuse/tutorial/setup_stable.rst
+.. include:: /reuse/tutorial/setup_26_04.rst
 .. |12FactorApp| replace:: Django
+.. |tutorial-vm-disk| replace:: 60G
+
+The Ubuntu 26.04 extensions are experimental. Enable them for both tools
+in the terminal where you'll build the rock and charm:
+
+.. literalinclude:: code/django/task.yaml
+    :language: bash
+    :start-after: [docs:export-experimental-env-vars]
+    :end-before: [docs:export-experimental-env-vars-end]
+    :dedent: 2
+
+.. note::
+
+    The exports apply only to the current terminal. Run them again in any new
+    terminal where you use Rockcraft or Charmcraft.
 
 Let's create a new directory for this tutorial and enter into it:
 
@@ -84,7 +92,7 @@ We'll name the outer workspace directory ``~/django-tutorial/`` so we can
 distinguish it from the Django project (``django_hello_world``) and
 the charm/rock artifacts (``django-hello-world``). Rockcraft and Charmcraft
 will generate projects named ``django-hello-world`` when we pass
-the name explicitly during the project initialisation.
+the name explicitly during the project initialization.
 
 Finally, install ``python3-venv`` and create a virtual environment:
 
@@ -148,6 +156,14 @@ to allow all traffic:
 
 Save and close the ``settings.py`` file.
 
+Replace ``django_hello_world/urls.py`` with the following code to serve
+the initial greeting at the root URL:
+
+.. literalinclude:: code/django/urls_initial.py
+    :caption: ~/django-tutorial/django_hello_world/django_hello_world/urls.py
+    :language: python
+    :lines: 4-
+
 Now, run the Django app to verify that it works:
 
 .. code-block:: bash
@@ -162,23 +178,16 @@ Now, run the Django app to verify that it works:
     migrations. We can ignore this warning for now, as we aren't
     currently performing any database operations. We'll set up the database later.
 
-Now we need the private IP address of the Multipass VM. Outside of the
-Multipass VM, run:
-
-.. code-block::
-
-    multipass info charm-dev | grep IP
-
 Verify the app
 ~~~~~~~~~~~~~~
 
-With the Multipass IP address, we can visit the Django app in a web
-browser. Open a new tab and visit
-``http://<Multipass private IP>:8000``, replacing
-``<Multipass private IP>`` with your VM's private IP address.
+On your host machine, open a browser tab and visit
+``http://<VM address>:8000``, replacing ``<VM address>`` with the address
+printed during setup. This is the same address saved in ``VM_IP`` inside
+the VM; that environment variable is not set on your host machine.
 
 The Django app should respond in the browser with
-``The install worked successfully! Congratulations!``.
+``Hello world!``.
 
 Close the app
 ~~~~~~~~~~~~~
@@ -203,12 +212,16 @@ back into the ``~/django-tutorial`` directory and initialize the rock:
 .. code-block:: bash
 
     cd ..
-    rockcraft init --name django-hello-world --profile django-framework
+    rockcraft init --name django-hello-world --profile django-framework --base ubuntu@26.04
 
 The ``rockcraft.yaml`` file will automatically be created using the name
 provided via ``--name``, keeping the generated metadata aligned with the
 ``django-hello-world`` charm even though the workspace folder is called
-``django-tutorial``.
+``django-tutorial``. Rockcraft also initializes an empty Git repository there.
+
+
+The Ubuntu 26.04 profile uses a bare runtime base and Ubuntu 26.04 as its
+build environment. Keep these generated settings.
 
 Let's verify that the project file is compatible with your host machine.
 Check the architecture of your system:
@@ -228,24 +241,28 @@ The top of the file should look similar to the following snippet:
 .. code-block:: yaml
     :caption: ~/django-tutorial/rockcraft.yaml
 
+    # See https://documentation.ubuntu.com/rockcraft/1/reference/extensions/django-framework
+    # For questions or help, visit https://matrix.to/#/#12-factor-charms:ubuntu.com
+
     name: django-hello-world
-    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
+    # see https://documentation.ubuntu.com/rockcraft/1/explanation/bases/
     # for more information about bases and using 'bare' bases for chiselled rocks
-    base: ubuntu@22.04 # the base environment for this Django app
-    version: '0.1' # just for humans. Semantic versioning is recommended
-    summary: A summary of your Django app # 79 char long summary
+    base: bare # as an alternative, an ubuntu base can be used
+    build-base: ubuntu@26.04 # build-base is required when the base is bare
+    version: "0.1" # just for humans. Semantic versioning is recommended
+    summary: A summary of your Django application # 79 char long summary
     description: |
-        This is django-hello-world's description. You have a paragraph or two to tell the
-        most important story about it. Keep it under 100 words though,
-        we live in tweetspace and your description wants to look good in the
-        container registries out there.
+      This is django-hello-world's description. You have a paragraph or two to tell the
+      most important story about it. Keep it under 100 words though,
+      we live in tweetspace and your description wants to look good in the
+      container registries out there.
     # the platforms this rock should be built on and run on.
     # you can check your architecture with `dpkg --print-architecture`
     platforms:
-        amd64:
-        # arm64:
-        # ppc64el:
-        # s390x:
+      amd64:
+      # arm64:
+      # ppc64el:
+      # s390x:
 
 Verify that the ``name`` is ``django-hello-world``.
 
@@ -270,13 +287,13 @@ imports to include ``json``, ``os`` and ``secrets``. The top of the
     """
     Django settings for django_hello_world project.
 
-    Generated by 'django-admin startproject' using Django 6.1.1.
+    Generated by 'django-admin startproject' using Django 6.1.2.
 
     For more information on this file, see
-    https://docs.djangoproject.com/en/5.1/topics/settings/
+    https://docs.djangoproject.com/en/6.1/topics/settings/
 
     For the full list of settings and their values, see
-    https://docs.djangoproject.com/en/5.1/ref/settings/
+    https://docs.djangoproject.com/en/6.1/ref/settings/
     """
 
     from pathlib import Path
@@ -322,11 +339,9 @@ We will also use PostgreSQL as the database for our Django app. In
 
 Save and close the ``settings.py`` file. The app will no longer run locally
 due to these changes, and we can't test the app until we've deployed
-it and connected it to the PostgreSQL database.
-:ref:`About the migrate.sh file <django-migrate-sh>` describes how to
-use the ``migrate.sh`` file to run CLI tools for `database migrations
-<https://docs.djangoproject.com/en/5.2/topics/migrations/>`__. This script
-runs before the app is initialized.
+it and connected it to the PostgreSQL database. The charm runs
+``python3 manage.py migrate`` before starting the app to apply its
+`database migrations <https://docs.djangoproject.com/en/6.1/topics/migrations/>`__.
 
 Now let's :external+rockcraft:ref:`ref_commands_pack` the rock:
 
@@ -345,7 +360,7 @@ terminal will respond with something similar to
 reflects your system's architecture. After the initial
 pack, subsequent rock packings are faster.
 
-The rock needs to be copied to the local registry. This registry acts as a
+The rock needs to be copied to the local OCI registry. This registry acts as a
 temporary Docker Hub, storing OCI archives so they can be downloaded and
 deployed in the Kubernetes cluster. Copy the rock:
 
@@ -360,9 +375,9 @@ This command contains the following pieces:
 - ``--insecure-policy``: adopts a permissive policy that
   removes the need for a dedicated policy file.
 - ``--dest-tls-verify=false``: disables the need for HTTPS
-  and certificate verification while interacting with the local registry.
+  and verify certificates while interacting with the local OCI registry.
 - ``oci-archive``: specifies the rock we created for our Django app.
-- ``docker``: specifies the name of the image in the local registry.
+- ``docker``: specifies the name of the image in the local OCI registry.
 
 
 Create the charm
@@ -381,7 +396,7 @@ Similar to the rock, we'll take advantage of a pre-defined extension in
 Charmcraft with the ``--profile`` flag that caters initial charm files for
 specific web app frameworks. Using the ``django-framework`` profile, Charmcraft
 automates the creation of the files needed for our charm, including a
-``charmcraft.yaml`` project file, ``requirements.txt`` and source code for the
+``charmcraft.yaml`` project file, ``pyproject.toml`` and source code for the
 charm. The source code contains the logic required to operate the Django app.
 
 Initialize a charm named ``django-hello-world``:
@@ -392,7 +407,37 @@ Initialize a charm named ``django-hello-world``:
     :end-before: [docs:charm-init-end]
     :dedent: 2
 
-The files will automatically be created in your working directory.
+The files will automatically be created in your working directory. The
+``platforms`` key in ``charmcraft.yaml`` must match the architecture of your
+host, like the one in ``rockcraft.yaml``. Edit it if required.
+
+The Ubuntu 26.04 profile uses the uv plugin and ``pyproject.toml`` for
+the charm dependencies. These dependencies are separate from those of
+your web app. Use uv, installed during setup, to create the lockfile before packing:
+
+.. literalinclude:: code/django/task.yaml
+    :language: bash
+    :start-after: [docs:lock-charm-dependencies]
+    :end-before: [docs:lock-charm-dependencies-end]
+    :dedent: 2
+
+The charm needs to know which port the app listens on. ``paas-config.yaml``
+contains settings that the charm uses to run your app. Charmcraft packages this
+file with the charm, and the charm reads it when configuring the workload. Unlike
+options set with ``juju config``, these settings are part of the packaged charm;
+changing them requires repacking and refreshing it.
+
+Create ``paas-config.yaml`` beside ``charmcraft.yaml`` with the following content
+to set the app's runtime port:
+
+.. literalinclude:: code/django/task.yaml
+    :caption: ~/django-tutorial/charm/paas-config.yaml
+    :language: yaml
+    :start-after: cat > paas-config.yaml <<'BASE_PAAS_CONFIG'
+    :end-before: BASE_PAAS_CONFIG
+    :dedent: 2
+
+The ``port`` key replaces the Juju ``app-port`` option.
 
 We will need to integrate our Django app to the PostgreSQL database,
 which means we must declare a requirement in the charm project file.
@@ -408,7 +453,7 @@ Edit the project file by adding the following section to the end:
     ``django-framework`` profile? Run ``charmcraft expand-extensions``
     from the ``~/django-tutorial/charm/`` directory.
 
-Now let's :literalref:`pack<ref_commands_pack>` the charm:
+Now let's :ref:`pack <ref_commands_pack>` the charm:
 
 .. literalinclude:: code/django/task.yaml
     :language: bash
@@ -495,8 +540,7 @@ waits to become integrated with the PostgreSQL database. Due to the
 start until the database is ready.
 
 Once the status of the App has gone to ``active``, you can stop watching
-using :kbd:`Ctrl` + :kbd:`C`. To monitor your deployment, keep a
-``juju status`` session active in a second terminal.
+using :kbd:`Ctrl` + :kbd:`C`.
 
 The Django app should now be running. We can see the status of
 the deployment using ``juju status`` which should be similar to the
@@ -510,7 +554,7 @@ following output:
     juju status
 
     Model               Controller      Cloud/Region        Version  SLA          Timestamp
-    django-hello-world  dev-controller  k8s-cloud  3.6.2    unsupported  16:47:01+10:00
+    django-hello-world  dev-controller  k8s  3.6.31    unsupported  16:47:01+10:00
 
     App                 Version  Status  Scale  Charm               Channel    Rev  Address         Exposed  Message
     django-hello-world           active      1  django-hello-world               3  10.152.183.126  no
@@ -520,319 +564,75 @@ following output:
     django-hello-world/0*  active    idle   10.1.157.80
     postgresql-k8s/0*      active    idle   10.1.157.78         Primary
 
-To be able to test the deployment, we need to enable debug mode for now.
-Set the configuration:
-
-.. literalinclude:: code/django/task.yaml
-    :language: bash
-    :start-after: [docs:config-debug]
-    :end-before: [docs:config-debug-end]
-    :dedent: 2
-
-.. note::
-
-    The ``django-debug`` configuration key sets the ``DJANGO_DEBUG``
-    environment variable that we previously updated in ``settings.py``.
-
-    Turning on debug mode shouldn't be done in production. We will do this in
-    the tutorial for now and later disable debug mode.
-
 Let's expose the app using ingress so that we can access it. Deploy the
-``nginx-ingress-integrator`` charm and integrate it with the Django app:
+``gateway-api-integrator`` charm and integrate it with the Django app:
 
 .. literalinclude:: code/django/task.yaml
     :language: bash
-    :start-after: [docs:deploy-nginx]
-    :end-before: [docs:deploy-nginx-end]
+    :start-after: [docs:deploy-gateway]
+    :end-before: [docs:deploy-gateway-end]
     :dedent: 2
 
-The hostname of the app needs to be defined so that it is accessible via
-the ingress. We also route all paths to the app with the ``/.*`` pattern, since a plain ``/`` only matches the root endpoint, and target
-the ``cilium`` ingress class that Canonical Kubernetes uses for its ingress:
+Configure the Gateway API integrator to use Canonical Kubernetes' ``ck-gateway``
+class and serve HTTP on its load-balancer IP address:
 
 .. literalinclude:: code/django/task.yaml
     :language: bash
-    :start-after: [docs:config-nginx]
-    :end-before: [docs:config-nginx-end]
+    :start-after: [docs:config-gateway]
+    :end-before: [docs:config-gateway-end]
     :dedent: 2
 
-Monitor ``juju status`` until everything has a status of ``active``.
+We'll leave ``external-hostname``
+unset, and we won't add a certificates relation for this isolated development VM.
+Use a domain and TLS in production.
 
-Now we will visit the Django app in a web browser. Outside of the
-Multipass VM, open your machine's ``/etc/hosts`` file in a text editor
-and add a line like the following:
-
-.. code-block:: bash
-
-    <Multipass private IP> django-hello-world
-
-Here, replace ``<Multipass private IP>`` with the same Multipass VM
-private IP address you previously used.
-
-Now you can open a new tab and visit http://django-hello-world. The
-Django app should respond in the browser with
-``The install worked successfully! Congratulations!``.
-
-
-The development cycle
----------------------
-
-So far, we have worked though the entire cycle, from creating an app to
-deploying it. But now -- as in every real-world case -- we will go through the
-experience of iterating to develop the app, and deploy each iteration.
-
-
-Add a "Hello, world" app
-~~~~~~~~~~~~~~~~~~~~~~~~
-
-In this iteration, we'll add a greeting app that returns a ``Hello, world!`` greeting.
-
-The generated Django project doesn't come with an app, which is why
-we had to initially enable debug mode for testing.  We will need to go back
-out to the ``~/django-tutorial`` directory where the rock is and enter
-into the ``./django_hello_world`` directory where the Django app
-is. Let's add a new Django app:
+Monitor ``juju status`` until every app has a status of ``active``. A unit can
+show ``executing`` for a little longer, so wait until it shows ``idle`` before
+you send a request. When the gateway is ready, its message reads
+``Gateway addresses: <address> (enforce-https is set to false)``.
+In the VM terminal, ask the gateway for the published endpoints:
 
 .. literalinclude:: code/django/task.yaml
     :language: bash
-    :start-after: [docs:startapp-greeting]
-    :end-before: [docs:startapp-greeting-end]
+    :start-after: [docs:get-proxied-endpoints]
+    :end-before: [docs:get-proxied-endpoints-end]
     :dedent: 2
 
-Open the ``greeting/views.py`` file and replace the content with:
+The ``proxied-endpoints`` result contains a JSON object, for example:
 
-.. literalinclude:: code/django/views_greeting.py
-    :caption: ~/django-tutorial/django_hello_world/greeting/views.py
-    :language: python
+.. code-block:: text
 
-Create the ``greeting/urls.py`` file with the following contents:
+    proxied-endpoints: '{"django-hello-world": {"url": "http://10.115.29.100/django-hello-world-django-hello-world"}, "gateway-api-integrator": {"url": "http://10.115.29.100"}}'
 
-.. literalinclude:: code/django/urls_greeting.py
-    :caption: ~/django-tutorial/django_hello_world/greeting/urls.py
-    :language: python
+.. include:: /reuse/tutorial/gateway_26_04.rst
 
-Open the ``django_hello_world/urls.py`` file and edit the imports for
-``django.urls`` and the value of ``urlpatterns`` like in the following example:
+Open the returned Django app URL in a browser on your host machine, or run
+``curl "$APP_URL"`` in the VM terminal. The Django app should respond with
+``Hello world!``.
 
-.. code-block:: python
-    :caption: ~/django-tutorial/django_hello_world/django_hello_world/urls.py
-    :emphasize-lines: 2,5
-
-    from django.contrib import admin
-    from django.urls import include, path
-
-    urlpatterns = [
-        path("", include("greeting.urls")),
-        path("admin/", admin.site.urls),
-    ]
-
-
-Update the rock
-~~~~~~~~~~~~~~~
-
-Since we're changing the app we should update the version of the
-rock. Go back to the ``~/django-tutorial`` directory where the rock is
-and change the ``version`` in ``rockcraft.yaml`` to ``0.2``. The top of
-the ``rockcraft.yaml`` file should look similar to the following:
-
-.. code-block:: yaml
-    :caption: ~/django-tutorial/rockcraft.yaml
-    :emphasize-lines: 5
-
-    name: django-hello-world
-    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
-    # for more information about bases and using 'bare' bases for chiselled rocks
-    base: ubuntu@22.04 # the base environment for this Django app
-    version: '0.2' # just for humans. Semantic versioning is recommended
-    summary: A summary of your Django app # 79 char long summary
-    description: |
-        This is django-hello-world's description. You have a paragraph or two to tell the
-        most important story about it. Keep it under 100 words though,
-        we live in tweetspace and your description wants to look good in the
-        container registries out there.
-    # the platforms this rock should be built on and run on.
-    # you can check your architecture with `dpkg --print-architecture`
-    platforms:
-        amd64:
-        # arm64:
-        # ppc64el:
-        # s390x:
-
-Now let's pack and upload the new version of the rock using similar commands
-as before:
-
-.. literalinclude:: code/django/task.yaml
-    :language: bash
-    :start-after: [docs:repack-update]
-    :end-before: [docs:repack-update-end]
-    :dedent: 2
-
-
-Redeploy the charm
-~~~~~~~~~~~~~~~~~~
-
-We'll redeploy the new version with ``juju refresh``.
-
-In the ``./charm`` directory, run:
-
-.. literalinclude:: code/django/task.yaml
-    :language: bash
-    :start-after: [docs:refresh-deployment]
-    :end-before: [docs:refresh-deployment-end]
-    :dedent: 2
-
-Now that we have the greeting app, we can disable debug mode:
-
-.. literalinclude:: code/django/task.yaml
-    :language: bash
-    :start-after: [docs:disable-debug-mode]
-    :end-before: [docs:disable-debug-mode-end]
-    :dedent: 2
-
-Use ``juju status --watch 2s`` again to wait until the App is active
-again. You may visit http://django-hello-world from a web browser, or
-inside the Multipass VM run the following, which reuses the ``INGRESS_IP``
-value you set during setup:
-
-.. code-block:: bash
-
-    curl http://django-hello-world --resolve django-hello-world:80:$INGRESS_IP
-
-Either way, the Django app should respond with ``Hello, world!``.
-
-
-Provide a configuration
------------------------
-
-To demonstrate how to provide a configuration to the Django app,
-we will make the greeting configurable. We will expect this
-configuration option to be available in the Django app configuration under the
-keyword ``DJANGO_GREETING``. Return to the rock
-directory ``~/django-tutorial``. From there, open the
-``./django_hello_world/greeting/views.py`` file and replace the content
-with:
-
-.. literalinclude:: code/django/views_greeting_configuration.py
-    :caption: ~/django-tutorial/django_hello_world/greeting/views.py
-    :language: python
-
-
-Update the rock again
-~~~~~~~~~~~~~~~~~~~~~
-
-Increment the ``version`` in ``rockcraft.yaml`` to ``0.3`` such that the
-top of the ``rockcraft.yaml`` file looks similar to the following:
-
-.. code-block:: yaml
-    :caption: ~/django-tutorial/rockcraft.yaml
-    :emphasize-lines: 5
-
-    name: django-hello-world
-    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
-    # for more information about bases and using 'bare' bases for chiselled rocks
-    base: ubuntu@22.04 # the base environment for this Django app
-    version: '0.3' # just for humans. Semantic versioning is recommended
-    summary: A summary of your Django app # 79 char long summary
-    description: |
-        This is django-hello-world's description. You have a paragraph or two to tell the
-        most important story about it. Keep it under 100 words though,
-        we live in tweetspace and your description wants to look good in the
-        container registries out there.
-    # the platforms this rock should be built on and run on.
-    # you can check your architecture with `dpkg --print-architecture`
-    platforms:
-        amd64:
-        # arm64:
-        # ppc64el:
-        # s390x:
-
-Let's pack and upload the new version of the rock:
-
-.. literalinclude:: code/django/task.yaml
-    :language: bash
-    :start-after: [docs:repack-2nd-update]
-    :end-before: [docs:repack-2nd-update-end]
-    :dedent: 2
-
-
-Update the charm
-~~~~~~~~~~~~~~~~
-
-Change back into the charm directory.
-
-The ``django-framework`` Charmcraft extension supports adding
-configurations in ``charmcraft.yaml`` which will be passed as
-environment variables to the Django app. Add the following to
-the end of the ``charmcraft.yaml`` file:
-
-.. literalinclude:: code/django/greeting_charmcraft.yaml
-    :caption: ~/django-tutorial/charm/charmcraft.yaml
-    :language: yaml
-
-.. note::
-
-    When configuration options are converted to environment variables,
-    their names are automatically capitalized and ``-`` are
-    replaced by ``_``. A ``DJANGO_`` prefix will also be added as a
-    namespace for app configurations.
-
-    In this tutorial, the new ``greeting`` configuration results in an
-    environment variable named ``DJANGO_GREETING``.
-
-We can now pack a new version of the charm, and then deploy it once more with ``juju
-refresh``:
-
-.. literalinclude:: code/django/task.yaml
-    :language: bash
-    :start-after: [docs:repack-refresh-2nd-deployment]
-    :end-before: [docs:repack-refresh-2nd-deployment-end]
-    :dedent: 2
-
-Monitor ``juju status`` until the app goes
-back to ``active`` again. Visit http://django-hello-world in a
-web browser or send a request to the root endpoint using:
-
-.. code-block:: bash
-
-    curl http://django-hello-world --resolve django-hello-world:80:$INGRESS_IP
-
-Either action should result in the Django app responding with
-``Hello, world!`` again.
-
-Now let's change the greeting:
-
-.. literalinclude:: code/django/task.yaml
-    :language: bash
-    :start-after: [docs:change-config]
-    :end-before: [docs:change-config-end]
-    :dedent: 2
-
-Wait for the app to restart, and then visit http://django-hello-world or use:
-
-.. code-block:: bash
-
-    curl http://django-hello-world --resolve django-hello-world:80:$INGRESS_IP
-
-The web app should now respond with ``Hi!``.
 
 Tear things down
 ----------------
 
-If you'd like to quickly tear things down, start by exiting the Multipass VM:
+You can either delete the whole Multipass VM or reset your working environment
+and keep the VM.
+
+To delete the VM, exit it and delete it:
 
 .. code-block:: bash
 
     exit
-
-And then you can proceed with its deletion:
-
-.. code-block:: bash
-
     multipass delete charm-dev
     multipass purge
 
-If you'd like to manually reset your working environment, you can run the
-following in the project directory ``~/django-tutorial`` for the tutorial:
+.. note::
+
+    ``multipass purge`` permanently removes all deleted Multipass instances,
+    not only ``charm-dev``.
+
+To keep the VM and reset only your working environment, run the following in the
+project directory ``~/django-tutorial/charm``. The commands need the experimental
+extensions, so they set the environment variables again:
 
 .. literalinclude:: code/django/task.yaml
     :language: bash
@@ -840,14 +640,11 @@ following in the project directory ``~/django-tutorial`` for the tutorial:
     :end-before: [docs:clean-environment-end]
     :dedent: 2
 
-You can also clean up your Multipass instance by exiting and deleting it
-using the same commands as above.
-
 Conclusion and next steps
 -------------------------
 
-You've reached the end of this tutorial. You made it through the entire
-development process, including:
+You've reached the end of this tutorial. You made it through the
+following steps:
 
 - Creating a Django app
 - Deploying the app locally
@@ -856,10 +653,12 @@ development process, including:
 - Deploying the app using Juju
 - Integrating the app with PostgreSQL to be production ready
 - Exposing the app using an ingress
-- Adding an initial app and configuring the app
 
-By the end of this tutorial you built a charm and evolved it
-in a number of typical ways. But there is a lot more to explore:
+Please provide feedback about your experience with this tutorial by completing
+the following Google form:
+`26.04 tutorial feedback <https://forms.gle/ogaoc6q1roBxPmEi8>`_
+
+There is a lot more to explore:
 
 .. list-table::
     :widths: 30 30
@@ -869,6 +668,10 @@ in a number of typical ways. But there is a lot more to explore:
       - Visit...
     * - "How do I...?"
       - :ref:`manage-12-factor-app-charms`
+
+        :ref:`Add a configuration <configure-12-factor-charms-add-a-new-configuration>`
+
+        :ref:`Integrate with a database <integrate-web-app-charm-integrate-database>`
     * - "How do I debug?"
       - :ref:`Troubleshoot a 12-factor app charm <use-12-factor-charms-troubleshoot>`
 
@@ -883,5 +686,5 @@ in a number of typical ways. But there is a lot more to explore:
 
         :external+juju:ref:`Juju | Reference <reference>`
     * - "Why...?", "So what?"
-      - :external+12-factor:ref:`12-Factor app principles and support in Charmcraft
+      - :ref:`12-Factor app principles and support in Charmcraft
         and Rockcraft <explanation>`

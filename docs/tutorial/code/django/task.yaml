@@ -5,7 +5,7 @@
 # markers for including said instructions
 # as snippets in the docs.
 ###########################################
-summary: 12-factor Django tutorial
+summary: 12-factor Django tutorial on Ubuntu 26.04
 
 kill-timeout: 50m
 
@@ -17,6 +17,11 @@ restore: |
 environment:
 
 execute: |
+  # [docs:export-experimental-env-vars]
+  export ROCKCRAFT_ENABLE_EXPERIMENTAL_EXTENSIONS=1
+  export CHARMCRAFT_ENABLE_EXPERIMENTAL_EXTENSIONS=1
+  # [docs:export-experimental-env-vars-end]
+
   # Move everything to $HOME so that Juju deployment works
   mkdir $HOME/tmp
   mv *.yaml *.py *.txt $HOME/tmp
@@ -49,6 +54,8 @@ execute: |
   # cd into django project dir
   cd django_hello_world
 
+  cat $HOME/tmp/urls_initial.py > django_hello_world/urls.py
+
   # Update settings.py file
   cat $HOME/tmp/settings_local_run.py > $HOME/django-tutorial/django_hello_world/django_hello_world/settings.py
 
@@ -58,13 +65,13 @@ execute: |
   # Test the Django app
   retry -n 5 --wait 5 curl --fail localhost:8000
 
-  curl localhost:8000 | grep Congratulations
+  curl localhost:8000 | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Hello world!"; sys.stdout.buffer.write(body)'
 
   kill $!
   cd $HOME/django-tutorial
 
   # [docs:create-rockcraft-yaml]
-  rockcraft init --name django-hello-world --profile django-framework
+  rockcraft init --name django-hello-world --profile django-framework --base ubuntu@26.04
   # [docs:create-rockcraft-yaml-end]
 
   sed -i "s/name: .*/name: django-hello-world/g" rockcraft.yaml
@@ -78,7 +85,9 @@ execute: |
   # [docs:pack-end]
 
   # [docs:skopeo-copy]
-  rockcraft.skopeo --insecure-policy copy --dest-tls-verify=false \
+  rockcraft.skopeo copy \
+    --insecure-policy \
+    --dest-tls-verify=false \
     oci-archive:django-hello-world_0.1_$(dpkg --print-architecture).rock \
     docker://localhost:32000/django-hello-world:0.1
   # [docs:skopeo-copy-end]
@@ -89,8 +98,20 @@ execute: |
   # [docs:create-charm-dir-end]
 
   # [docs:charm-init]
-  charmcraft init --profile django-framework --name django-hello-world
+  charmcraft init --profile django-framework --name django-hello-world --base ubuntu@26.04
   # [docs:charm-init-end]
+
+  # [docs:lock-charm-dependencies]
+  uv lock
+  # [docs:lock-charm-dependencies-end]
+
+  # [docs:create-paas-config]
+  cat > paas-config.yaml <<'BASE_PAAS_CONFIG'
+  port: 8000
+  BASE_PAAS_CONFIG
+  # [docs:create-paas-config-end]
+
+  sed -i "s/amd64/$(dpkg --print-architecture)/g" charmcraft.yaml
 
   # Add postgresql_client to charmcraft.yaml
   cat $HOME/tmp/postgres_requires_charmcraft.yaml >> charmcraft.yaml
@@ -112,7 +133,7 @@ execute: |
   juju deploy \
     ./django-hello-world_$(dpkg --print-architecture).charm \
     django-hello-world --resource \
-    django-app-image=localhost:32000/django-hello-world:0.1
+    app-image=localhost:32000/django-hello-world:0.1
   # [docs:deploy-django-app-end]
 
   # [docs:deploy-postgres]
@@ -131,30 +152,41 @@ execute: |
   juju config django-hello-world django-debug=true
   # [docs:config-debug-end]
 
-  # [docs:deploy-nginx]
-  juju deploy nginx-ingress-integrator --channel=latest/stable --trust
-  juju integrate nginx-ingress-integrator django-hello-world
-  # [docs:deploy-nginx-end]
+  # [docs:deploy-gateway]
+  juju deploy gateway-api-integrator --channel=1/edge --trust
+  juju integrate gateway-api-integrator django-hello-world
+  # [docs:deploy-gateway-end]
 
-  # [docs:config-nginx]
-  juju config nginx-ingress-integrator \
-    service-hostname=django-hello-world path-routes='/.*' rewrite-enabled=false rewrite-target=/ \
-    ingress-class=cilium
-  # [docs:config-nginx-end]
+  # [docs:config-gateway]
+  juju config gateway-api-integrator \
+    gateway-class=ck-gateway enforce-https=false
+  # [docs:config-gateway-end]
 
   # give Juju some time to deploy the apps
   juju wait-for application django-hello-world --query='status=="active"' --timeout 10m
-  juju wait-for application nginx-ingress-integrator --query='status=="active"' --timeout 10m
+  juju wait-for application gateway-api-integrator --query='status=="active"' --timeout 10m
 
   juju status --relations
 
+  # [docs:get-proxied-endpoints]
+  juju run gateway-api-integrator/leader get-proxied-endpoints
+  # [docs:get-proxied-endpoints-end]
+
+  APP_URL=$(juju run gateway-api-integrator/leader get-proxied-endpoints --format=json |
+    python3 -c 'import json, sys
+  result, = json.load(sys.stdin).values()
+  assert result["status"] == "completed", result
+  url = json.loads(result["results"]["proxied-endpoints"])[sys.argv[1]]["url"]
+  assert url.startswith("http://") and not any(c.isspace() for c in url), url
+  print(url)
+  ' django-hello-world) || exit 1
+  export APP_URL
+
   # wait until the endpoint works
-  # Canonical Kubernetes serves the ingress at the VM's address
-  INGRESS_IP=$(ip -4 route get 2.2.2.2 | grep -oP 'src \K[0-9.]+')
-  retry -n 24 --wait 5 curl --fail http://django-hello-world --resolve django-hello-world:80:$INGRESS_IP
+  retry -n 5 --wait 5 curl --fail "$APP_URL"
 
   # curl the Django app
-  curl http://django-hello-world --resolve django-hello-world:80:$INGRESS_IP | grep Congratulations
+  curl "$APP_URL" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Hello world!"; sys.stdout.buffer.write(body)'
 
   cd ..
   cd django_hello_world
@@ -186,7 +218,7 @@ execute: |
   cd charm
   juju refresh django-hello-world \
       --path=./django-hello-world_$(dpkg --print-architecture).charm \
-      --resource django-app-image=localhost:32000/django-hello-world:0.2
+      --resource app-image=localhost:32000/django-hello-world:0.2
   # [docs:refresh-deployment-end]
 
   # [docs:disable-debug-mode]
@@ -197,7 +229,7 @@ execute: |
   juju wait-for application django-hello-world --query='status=="active"' --timeout 10m
 
   # curl and check that the response is Hello, world!
-  retry -n 24 --wait 5 sh -c "curl http://django-hello-world --resolve django-hello-world:80:$INGRESS_IP | grep Hello"
+  retry -n 5 --wait 5 sh -c "curl \"$APP_URL\" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b\"Hello, world!\"; sys.stdout.buffer.write(body)'"
 
   cd ..
   # Update django_hello_world/greeting/views.py
@@ -216,19 +248,28 @@ execute: |
 
   # Update greeting config in charmcraft.yaml
   cat $HOME/tmp/greeting_charmcraft.yaml >> ./charmcraft.yaml
+  # [docs:configure-greeting]
+  cat > paas-config.yaml <<'GREETING_PAAS_CONFIG'
+  port: 8000
+  config:
+    options:
+      greeting:
+        env-var: GREETING_VAR
+  GREETING_PAAS_CONFIG
+  # [docs:configure-greeting-end]
 
   # [docs:repack-refresh-2nd-deployment]
   charmcraft pack
   juju refresh django-hello-world \
     --path=./django-hello-world_$(dpkg --print-architecture).charm \
-    --resource django-app-image=localhost:32000/django-hello-world:0.3
+    --resource app-image=localhost:32000/django-hello-world:0.3
   # [docs:repack-refresh-2nd-deployment-end]
 
   # Wait for django-hello-world to be active
   juju wait-for application django-hello-world --query='status=="active"' --timeout 10m
 
   # curl and check that the response is still Hello, world!
-  retry -n 24 --wait 5 sh -c "curl http://django-hello-world --resolve django-hello-world:80:$INGRESS_IP | grep Hello"
+  retry -n 5 --wait 5 sh -c "curl \"$APP_URL\" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b\"Hello, world!\"; sys.stdout.buffer.write(body)'"
 
   # [docs:change-config]
   juju config django-hello-world greeting='Hi!'
@@ -238,22 +279,20 @@ execute: |
   juju wait-for application django-hello-world --query='status=="active"' --timeout 10m
 
   # curl and check that the response is now Hi
-  retry -n 24 --wait 5 sh -c "curl http://django-hello-world --resolve django-hello-world:80:$INGRESS_IP | grep Hi"
+  retry -n 5 --wait 5 sh -c "curl \"$APP_URL\" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b\"Hi!\"; sys.stdout.buffer.write(body)'"
 
   # [docs:clean-environment]
+  export ROCKCRAFT_ENABLE_EXPERIMENTAL_EXTENSIONS=1
+  export CHARMCRAFT_ENABLE_EXPERIMENTAL_EXTENSIONS=1
   charmcraft clean
   # Back out to main directory for cleanup
   cd ..
   rockcraft clean
-  # exit and delete the virtual environment
-  deactivate
-  rm -rf .venv
+  # exit the virtual environment
+  deactivate || true
   # delete all the files created during the tutorial
-  rm -rf charm __pycache__ django_hello_world
-  rm django-hello-world_0.1_$(dpkg --print-architecture).rock \
-    django-hello-world_0.2_$(dpkg --print-architecture).rock \
-    django-hello-world_0.3_$(dpkg --print-architecture).rock \
-    rockcraft.yaml requirements.txt
+  rm -rf charm .venv __pycache__ django_hello_world .git
+  rm -f django-hello-world_*_$(dpkg --print-architecture).rock rockcraft.yaml requirements.txt
   # Remove the juju model
   juju destroy-model django-hello-world --destroy-storage --no-prompt --force
   # [docs:clean-environment-end]

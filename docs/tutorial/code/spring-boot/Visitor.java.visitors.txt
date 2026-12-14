@@ -20,7 +20,7 @@ public class Visitor implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
+
     @CreatedDate
     @Column
     private Timestamp timestamp;

@@ -5,7 +5,7 @@
 # markers for including said instructions
 # as snippets in the docs.
 ###########################################
-summary: Getting started with Go tutorial
+summary: Getting started with Go tutorial on Ubuntu 26.04
 
 kill-timeout: 50m
 
@@ -17,6 +17,11 @@ restore: |
 environment:
 
 execute: |
+  # [docs:export-experimental-env-vars]
+  export ROCKCRAFT_ENABLE_EXPERIMENTAL_EXTENSIONS=1
+  export CHARMCRAFT_ENABLE_EXPERIMENTAL_EXTENSIONS=1
+  # [docs:export-experimental-env-vars-end]
+
   # Move everything to $HOME so that Juju deployment works
   mkdir $HOME/tmp
   mv *.yaml *.go *.txt *.sh $HOME/tmp
@@ -51,11 +56,12 @@ execute: |
   # [docs:curl-go]
   curl localhost:8080
   # [docs:curl-go-end]
+  curl localhost:8080 | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Hello world!"; sys.stdout.buffer.write(body)'
 
   kill $!
 
   # [docs:create-rockcraft-yaml]
-  rockcraft init --profile go-framework
+  rockcraft init --profile go-framework --base ubuntu@26.04
   # [docs:create-rockcraft-yaml-end]
 
   sed -i "s/name: .*/name: go-hello-world/g" rockcraft.yaml
@@ -66,7 +72,9 @@ execute: |
   # [docs:pack-end]
 
   # [docs:skopeo-copy]
-  rockcraft.skopeo --insecure-policy copy --dest-tls-verify=false \
+  rockcraft.skopeo copy \
+    --insecure-policy \
+    --dest-tls-verify=false \
     oci-archive:go-hello-world_0.1_$(dpkg --print-architecture).rock \
     docker://localhost:32000/go-hello-world:0.1
   # [docs:skopeo-copy-end]
@@ -77,8 +85,18 @@ execute: |
   # [docs:create-charm-dir-end]
 
   # [docs:charm-init]
-  charmcraft init --profile go-framework --name go-hello-world
+  charmcraft init --profile go-framework --name go-hello-world --base ubuntu@26.04
   # [docs:charm-init-end]
+
+  # [docs:lock-charm-dependencies]
+  uv lock
+  # [docs:lock-charm-dependencies-end]
+
+  # [docs:create-paas-config]
+  cat > paas-config.yaml <<'BASE_PAAS_CONFIG'
+  port: 8080
+  BASE_PAAS_CONFIG
+  # [docs:create-paas-config-end]
 
   # update platforms in charmcraft.yaml file
   sed -i "s/amd64/$(dpkg --print-architecture)/g" charmcraft.yaml
@@ -103,28 +121,39 @@ execute: |
     app-image=localhost:32000/go-hello-world:0.1
   # [docs:deploy-go-app-end]
 
-  # [docs:deploy-nginx]
-  juju deploy nginx-ingress-integrator --channel=latest/stable --trust
-  juju integrate nginx-ingress-integrator go-hello-world
-  # [docs:deploy-nginx-end]
+  # [docs:deploy-gateway]
+  juju deploy gateway-api-integrator --channel=1/edge --trust
+  juju integrate gateway-api-integrator go-hello-world
+  # [docs:deploy-gateway-end]
 
-  # [docs:config-nginx]
-  juju config nginx-ingress-integrator \
-    service-hostname=go-hello-world path-routes='/.*' rewrite-enabled=false rewrite-target=/ \
-    ingress-class=cilium
-  # [docs:config-nginx-end]
+  # [docs:config-gateway]
+  juju config gateway-api-integrator \
+    gateway-class=ck-gateway enforce-https=false
+  # [docs:config-gateway-end]
 
   # give Juju some time to deploy the apps
   juju wait-for application go-hello-world --query='status=="active"' --timeout 10m
-  juju wait-for application nginx-ingress-integrator --query='status=="active"' --timeout 10m
+  juju wait-for application gateway-api-integrator --query='status=="active"' --timeout 10m
+
+  # [docs:get-proxied-endpoints]
+  juju run gateway-api-integrator/leader get-proxied-endpoints
+  # [docs:get-proxied-endpoints-end]
+
+  APP_URL=$(juju run gateway-api-integrator/leader get-proxied-endpoints --format=json |
+    python3 -c 'import json, sys
+  result, = json.load(sys.stdin).values()
+  assert result["status"] == "completed", result
+  url = json.loads(result["results"]["proxied-endpoints"])[sys.argv[1]]["url"]
+  assert url.startswith("http://") and not any(c.isspace() for c in url), url
+  print(url)
+  ' go-hello-world) || exit 1
+  export APP_URL
 
   # wait until the endpoint works
-  # Canonical Kubernetes serves the ingress at the VM's address
-  INGRESS_IP=$(ip -4 route get 2.2.2.2 | grep -oP 'src \K[0-9.]+')
-  retry -n 24 --wait 5 curl --fail http://go-hello-world --resolve go-hello-world:80:$INGRESS_IP
+  retry -n 5 --wait 5 curl --fail "$APP_URL"
 
   # [docs:curl-init-deployment]
-  curl http://go-hello-world --resolve go-hello-world:80:$INGRESS_IP
+  curl "$APP_URL" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Hello world!"; sys.stdout.buffer.write(body)'
   # [docs:curl-init-deployment-end]
 
   cd ..
@@ -140,6 +169,15 @@ execute: |
 
   cat greeting_charmcraft.yaml >> ./charm/charmcraft.yaml
   cd charm
+  # [docs:configure-greeting]
+  cat > paas-config.yaml <<'GREETING_PAAS_CONFIG'
+  port: 8080
+  config:
+    options:
+      greeting:
+        env-var: GREETING_VAR
+  GREETING_PAAS_CONFIG
+  # [docs:configure-greeting-end]
 
   # [docs:refresh-deployment]
   charmcraft pack
@@ -152,7 +190,7 @@ execute: |
   juju wait-for application go-hello-world --query='status=="active"' --timeout 10m
 
   # curl and check that the response is Hello
-  retry -n 24 --wait 5 sh -c "curl http://go-hello-world --resolve go-hello-world:80:$INGRESS_IP | grep Hello"
+  retry -n 5 --wait 5 sh -c "curl \"$APP_URL\" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b\"Hello, world!\"; sys.stdout.buffer.write(body)'"
 
   # [docs:change-config]
   juju config go-hello-world greeting='Hi!'
@@ -162,7 +200,7 @@ execute: |
   juju wait-for application go-hello-world --query='status=="active"' --timeout 10m
 
   # curl and check that the response is now Hi
-  retry -n 24 --wait 5 sh -c "curl http://go-hello-world --resolve go-hello-world:80:$INGRESS_IP | grep Hi"
+  retry -n 5 --wait 5 sh -c "curl \"$APP_URL\" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b\"Hi!\"; sys.stdout.buffer.write(body)'"
 
   cd ..
   cat visitors_migrate.sh >> migrate.sh
@@ -201,7 +239,7 @@ execute: |
   # https://github.com/canonical/postgresql-k8s-operator/issues/1011
 
   # [docs:deploy-postgres]
-  juju deploy postgresql-k8s --trust --channel 14/edge
+  juju deploy postgresql-k8s --trust --channel 14/stable
   juju integrate go-hello-world postgresql-k8s
   # [docs:deploy-postgres-end]
 
@@ -212,26 +250,21 @@ execute: |
   juju wait-for application postgresql-k8s --query='status=="active"' --timeout 20m
   juju wait-for application go-hello-world --query='status=="active"' --timeout 20m
 
-  # wait until the endpoint works
-  retry -n 24 --wait 5 curl --fail http://go-hello-world/visitors --resolve go-hello-world:80:$INGRESS_IP
-
-  curl http://go-hello-world --resolve go-hello-world:80:$INGRESS_IP | grep Hi
-  curl http://go-hello-world/visitors --resolve go-hello-world:80:$INGRESS_IP | grep 1
-  curl http://go-hello-world --resolve go-hello-world:80:$INGRESS_IP | grep Hi
-  curl http://go-hello-world/visitors --resolve go-hello-world:80:$INGRESS_IP | grep 2
+  curl "$APP_URL" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Hi!"; sys.stdout.buffer.write(body)'
+  curl "${APP_URL%/}/visitors" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Number of visitors 1"; sys.stdout.buffer.write(body)'
+  curl "$APP_URL" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Hi!"; sys.stdout.buffer.write(body)'
+  curl "${APP_URL%/}/visitors" | python3 -c 'import sys; body = sys.stdin.buffer.read(); assert body == b"Number of visitors 2"; sys.stdout.buffer.write(body)'
 
   # [docs:clean-environment]
+  export ROCKCRAFT_ENABLE_EXPERIMENTAL_EXTENSIONS=1
+  export CHARMCRAFT_ENABLE_EXPERIMENTAL_EXTENSIONS=1
   charmcraft clean
   # Back out to main directory for cleanup
   cd ..
   rockcraft clean
-  # exit and delete the charm dir
-  rm -rf charm
   # delete all the files created during the tutorial
-  rm go-hello-world_0.1_$(dpkg --print-architecture).rock \
-    go-hello-world_0.2_$(dpkg --print-architecture).rock \
-    go-hello-world_0.3_$(dpkg --print-architecture).rock \
-    rockcraft.yaml main.go migrate.sh go-hello-world go.mod go.sum
+  rm -rf charm .git
+  rm -f go-hello-world_*_$(dpkg --print-architecture).rock rockcraft.yaml main.go go-hello-world go.mod go.sum
   # Remove the juju model
   juju destroy-model go-hello-world --destroy-storage --no-prompt --force
   # [docs:clean-environment-end]

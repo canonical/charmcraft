@@ -117,6 +117,7 @@ Spread
 spread_test_example
 SQLAlchemy
 Starbase
+Starlark
 Starcraft
 storages
 subkeys?
@@ -137,6 +138,7 @@ txt
 unbuilt
 uncomment(ing)?
 unicode
+unitless
 unregister(ed|s|ing)?
 URIs?
 URL

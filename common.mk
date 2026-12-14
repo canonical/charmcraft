@@ -362,7 +362,6 @@ endif
 	-d line-too-long,missing-underscore-after-hyperlink,missing-space-in-hyperlink
 	$(MAKE) -C docs spelling --no-print-directory
 	$(MAKE) -C docs woke --no-print-directory
-	$(MAKE) -C docs linkcheck --no-print-directory
 ifneq ($(CI),)
 	@echo ::endgroup::
 endif

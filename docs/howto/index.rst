@@ -10,10 +10,10 @@ Charmcraft.
 Install Charmcraft
 ------------------
 
-Charmcraft can be installed in a few short steps, regardless of if you are installing on
-Linux, macOS, or an isolated environment.
+Charmcraft is installable on all major Linux distributions compatible with systemd and
+on macOS.
 
-- :ref:`manage-charmcraft`
+- :ref:`how-to-set-up-charmcraft`
 
 
 Craft
@@ -38,7 +38,7 @@ When you're ready to distribute your charm, Charmcraft provides commands to regi
 publish it to Charmhub, and manage its releases.
 
 - :ref:`how-to-build-remotely`
-- :ref:`manage-the-current-charmhub-user`
+- :ref:`how-to-log-in-to-charmhub`
 - :ref:`manage-names`
 - :ref:`how-to-add-an-icon`
 - :ref:`manage-charm-revisions`
@@ -69,7 +69,7 @@ update a charm to the new base:
 .. toctree::
     :hidden:
 
-    manage-charmcraft
+    set-up-charmcraft
     manage-charms
     Manage 12-factor app charms <manage-web-app-charms/index>
     select-platforms
@@ -81,7 +81,7 @@ update a charm to the new base:
     pack-a-hooks-based-charm-with-charmcraft
     pack-a-reactive-charm-with-charmcraft
     pack-a-charm-in-a-monorepo
-    manage-the-current-charmhub-user
+    log-in-to-charmhub
     manage-names
     manage-revisions
     manage-channels

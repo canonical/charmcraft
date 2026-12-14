@@ -939,3 +939,49 @@ def test_read_charm_from_yaml_file_error(filename, errors):
 )
 def test_check_legacy_bases(base, expected):
     assert project._check_base_is_legacy(base) == expected
+
+
+@pytest.mark.parametrize("unitless", [True, False])
+def test_unitless_warns_experimental(
+    emitter: craft_cli.pytest_plugin.RecordingEmitter,
+    unitless: bool,
+):
+    project.CharmcraftProject.unmarshal(
+        {
+            "type": "charm",
+            "name": "test-charm",
+            "summary": "A test charm",
+            "description": "A test charm",
+            "base": "ubuntu@24.04",
+            "platforms": {"amd64": None},
+            "parts": {"include": {"plugin": "dump", "source": "."}},
+            "unitless": unitless,
+        }
+    )
+
+    emitter.assert_warning(
+        "The 'unitless' field is experimental and is subject to change.",
+    )
+
+
+def test_unitless_no_warning_in_managed_mode(
+    monkeypatch: pytest.MonkeyPatch,
+    emitter: craft_cli.pytest_plugin.RecordingEmitter,
+):
+    monkeypatch.setenv("CRAFT_MANAGED_MODE", "1")
+    project.CharmcraftProject.unmarshal(
+        {
+            "type": "charm",
+            "name": "test-charm",
+            "summary": "A test charm",
+            "description": "A test charm",
+            "base": "ubuntu@24.04",
+            "platforms": {"amd64": None},
+            "parts": {"include": {"plugin": "dump", "source": "."}},
+            "unitless": True,
+        }
+    )
+
+    emitter.assert_no_warning(
+        "The 'unitless' field is experimental and is subject to change.",
+    )

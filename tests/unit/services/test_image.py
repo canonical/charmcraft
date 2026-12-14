@@ -206,3 +206,6 @@ def test_inspect_skopeo_error(
 
     with raises_craft_error(SkopeoError, match=re.escape(error_msg)):
         image_service.inspect(image)
+
+    assert error_msg in str(exc_info.value)
+    assert exc_info.value.stderr == stderr

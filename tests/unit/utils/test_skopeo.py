@@ -20,7 +20,10 @@ import platform
 from unittest import mock
 
 import pytest
+from craft_cli import CraftCommandError
+from craft_cli.pytest_plugin import raises_craft_error
 
+from charmcraft.errors import SkopeoError
 from charmcraft.utils.skopeo import Skopeo
 
 pytestmark = [
@@ -137,3 +140,63 @@ def test_get_copy_command(
     result = fake_skopeo.copy(source_image, destination_image, **kwargs)
 
     result.check_returncode()
+
+
+@pytest.mark.parametrize(
+    ("stderr", "message", "details"),
+    [
+        pytest.param(
+            'time="2025-06-25T19:14:57-04:00" level=fatal msg="requested access to the resource is denied"',
+            "requested access to the resource is denied",
+            None,
+            id="fatal-msg",
+        ),
+        pytest.param(
+            "level=fatal error='No message'",
+            "Unknown error from skopeo.",
+            "^Error from skopeo. Return code 1$",
+            id="no-msg",
+        ),
+        pytest.param(
+            "Something unparsable",
+            "Unknown error from skopeo.",
+            "^Error from skopeo. Return code 1$",
+            id="unparsable",
+        ),
+    ],
+)
+def test_copy_error_keeps_stderr(
+    fake_process, fake_skopeo: Skopeo, stderr: str, message: str, details: str | None
+):
+    fake_process.register(
+        [*fake_skopeo.get_global_command(), "copy", "oci:src", "docker://dest"],
+        stderr=stderr,
+        returncode=1,
+    )
+
+    with raises_craft_error(
+        SkopeoError, match=f"^{message}$", details=details
+    ) as exc_info:
+        fake_skopeo.copy("oci:src", "docker://dest")
+
+    assert isinstance(exc_info.value, CraftCommandError)
+    assert exc_info.value.stderr == stderr
+    if details is None:
+        assert exc_info.value.details is None
+
+
+def test_inspect_error_keeps_stderr(fake_process, fake_skopeo: Skopeo):
+    stderr = 'time="2025-06-25T19:14:57-04:00" level=fatal msg="manifest unknown"'
+    fake_process.register(
+        [*fake_skopeo.get_global_command(), "inspect", "docker://image"],
+        stderr=stderr,
+        returncode=1,
+    )
+
+    with raises_craft_error(
+        SkopeoError, match="^Could not inspect OCI image: manifest unknown$"
+    ) as exc_info:
+        fake_skopeo.inspect("docker://image")
+
+    assert isinstance(exc_info.value, CraftCommandError)
+    assert exc_info.value.stderr == stderr

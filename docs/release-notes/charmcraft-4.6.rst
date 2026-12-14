@@ -54,6 +54,16 @@ Minor features
 Charmcraft 4.6 brings the following minor changes.
 
 
+Ubuntu 26.04 LTS tutorials for 12-factor app charms
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The :ref:`12-factor app tutorials <tutorial>` for Django, Express, FastAPI, Flask, Go,
+and Spring Boot now use Ubuntu 26.04 LTS, Canonical Kubernetes, and the Gateway API
+integrator. Each tutorial ends with an exposed "Hello, world" app. The steps for
+adding a configuration option, integrating with PostgreSQL, and refreshing a deployed
+charm moved to the :ref:`12-factor app how-to guides <manage-12-factor-app-charms>`.
+
+
 <Feature A>
 ~~~~~~~~~~~
 

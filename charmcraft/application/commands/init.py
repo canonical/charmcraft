@@ -38,6 +38,7 @@ DEFAULT_BASES = {
     "kubernetes": "ubuntu@24.04",
     "machine": "ubuntu@24.04",
     "spring-boot-framework": "ubuntu@24.04",
+    "unitless": "ubuntu@24.04",
 }
 
 _overview = """
@@ -71,6 +72,10 @@ Available profiles are:
 
     spring-boot-framework:
         A basic Kubernetes charm for a 12-factor Spring Boot app.
+
+    unitless:
+        A charm with no units and no operator code, driven entirely by Juju
+        scriptlets (experimental).
 
 Use --base to select a base-specific variant of a profile when one is
 available.

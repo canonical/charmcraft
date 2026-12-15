@@ -176,6 +176,8 @@ linkcheck_ignore = [
     # 2026-06-03: Ignore Canonical sites until filtering is resolved
     "https://snapcraft.io",
     "https://juju.is",
+    # 2026-12-15: Intermittent failures from manpages.ubuntu.com
+    r"^https://manpages.ubuntu.com",
 ]
 
 # Give linkcheck multiple tries on failure

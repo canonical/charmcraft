@@ -17,6 +17,7 @@ Current releases
 Charmcraft 4
 ~~~~~~~~~~~~
 
+- :doc:`Charmcraft 4.6 <charmcraft-4.6>`
 - :doc:`Charmcraft 4.5 <charmcraft-4.5>`
 - :doc:`Charmcraft 4.4 <charmcraft-4.4>`
 - :doc:`Charmcraft 4.3 <charmcraft-4.3>`

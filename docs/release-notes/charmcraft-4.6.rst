@@ -1,5 +1,3 @@
-:orphan:
-
 .. meta::
     :description: Learn about the new features, changes, and fixes introduced in Charmcraft 4.6.
 
@@ -8,7 +6,7 @@
 Charmcraft 4.6 release notes
 ============================
 
-TBD
+5 January 2027
 
 Learn about the new features, changes, and fixes introduced in Charmcraft 4.6.
 
@@ -41,11 +39,29 @@ What's new
 
 Charmcraft 4.6 brings the following features, integrations, and improvements.
 
+Updated craft libraries
+~~~~~~~~~~~~~~~~~~~~~~~
 
-<Important change>
-~~~~~~~~~~~~~~~~~~
+Charmcraft 4.6 bundles updated craft libraries, bringing reliability improvements
+to charm builds:
 
-<Describe the most important change in this release and how it affects users.>
+- Craft Providers now recovers from LXD instance launches that fail with a
+  ``forkstart`` error, retries launches on transient remote image download
+  failures, and retries Ubuntu Pro subscription attachment on transient failures.
+- Craft Parts no longer discards generated certificate data when operating on
+  the overlay, and waits for ``snapd`` to be ready before retrying a failed snap
+  store query, reducing transient failures when installing build snaps.
+- Craft Providers marks Ubuntu 26.10 as stable, using Release remotes instead of
+  Daily ones.
+
+
+Unitless charms
+~~~~~~~~~~~~~~~
+
+(EXPERIMENTAL) A charm can now be declared unitless with a boolean
+``unitless: true`` field in ``charmcraft.yaml``, enabling the packing of charms
+from a single ``charmcraft.yaml`` file without a manual ``metadata.yaml`` file.
+This feature is experimental and subject to change.
 
 
 Minor features
@@ -80,42 +96,6 @@ Minor init profile improvements
   logs.
 
 
-Backwards-incompatible changes
-------------------------------
-
-The following changes are incompatible with previous versions of Charmcraft.
-
-
-<Removed or disabled feature B>
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-<Describe what changed, why, and what users should do next.>
-
-
-Feature deprecations
---------------------
-
-The following features are deprecated in Charmcraft 4.6.
-
-
-<Deprecated feature C>
-~~~~~~~~~~~~~~~~~~~~~~
-
-<Describe the deprecation status, alternatives, and migration guidance.>
-
-
-Scheduled feature deprecations
-------------------------------
-
-The following features will be deprecated in Charmcraft <planned version>.
-
-
-<Feature D>
-~~~~~~~~~~~
-
-<Describe planned deprecations that have been formally announced.>
-
-
 Fixed bugs and issues
 ---------------------
 
@@ -125,6 +105,8 @@ The following issues have been resolved in Charmcraft 4.6.
   Packing a charm with an empty ``metadata.yaml`` reports an unhelpful validation error
 - `#2991 <https://github.com/canonical/charmcraft/issues/2991>`__
   Errors from skopeo don't include skopeo's error output
+- `#3031 <https://github.com/canonical/charmcraft/issues/3031>`__
+  Project-local ``actions.yaml``/``config.yaml`` dropped when model key is absent
 
 
 Known issues
@@ -142,6 +124,41 @@ Contributors
 ------------
 
 We would like to express a big thank you to all the people who contributed to
-this release.
+this release:
 
-Contributor list is pending.
+:literalref:`@abedalawieh <https://github.com/abedalawieh>`,
+:literalref:`@abhiramshaji-cyber <https://github.com/abhiramshaji-cyber>`,
+:literalref:`@activus-d <https://github.com/activus-d>`,
+:literalref:`@alesancor1 <https://github.com/alesancor1>`,
+:literalref:`@artivis <https://github.com/artivis>`,
+:literalref:`@ayushpratap27 <https://github.com/ayushpratap27>`,
+:literalref:`@barkya28 <https://github.com/barkya28>`,
+:literalref:`@bepri <https://github.com/bepri>`,
+:literalref:`@carlcsaposs-canonical <https://github.com/carlcsaposs-canonical>`,
+:literalref:`@cmatsuoka <https://github.com/cmatsuoka>`,
+:literalref:`@cyh2012aa <https://github.com/cyh2012aa>`,
+:literalref:`@dangertoaster <https://github.com/dangertoaster>`,
+:literalref:`@dwilding <https://github.com/dwilding>`,
+:literalref:`@erinecon <https://github.com/erinecon>`,
+:literalref:`@florentianayuwono <https://github.com/florentianayuwono>`,
+:literalref:`@gaborbk-canonical <https://github.com/gaborbk-canonical>`,
+:literalref:`@gcomneno <https://github.com/gcomneno>`,
+:literalref:`@GreyViperTooth <https://github.com/GreyViperTooth>`,
+:literalref:`@Harsh23Kashyap <https://github.com/Harsh23Kashyap>`,
+:literalref:`@jahn-junior <https://github.com/jahn-junior>`,
+:literalref:`@james-garner-canonical <https://github.com/james-garner-canonical>`,
+:literalref:`@lczyk <https://github.com/lczyk>`,
+:literalref:`@lengau <https://github.com/lengau>`,
+:literalref:`@LoweRAM <https://github.com/LoweRAM>`,
+:literalref:`@medubelko <https://github.com/medubelko>`,
+:literalref:`@mr-cal <https://github.com/mr-cal>`,
+:literalref:`@mr-cal-bot <https://github.com/mr-cal-bot>`,
+:literalref:`@Shahzeb-DataEngineer <https://github.com/Shahzeb-DataEngineer>`,
+:literalref:`@sidalit <https://github.com/sidalit>`,
+:literalref:`@skdas20 <https://github.com/skdas20>`,
+:literalref:`@smethnani <https://github.com/smethnani>`,
+:literalref:`@steinbro <https://github.com/steinbro>`,
+:literalref:`@Subzero-005 <https://github.com/Subzero-005>`,
+:literalref:`@tigarmo <https://github.com/tigarmo>`,
+:literalref:`@tromai <https://github.com/tromai>`,
+and :literalref:`@upils <https://github.com/upils>`

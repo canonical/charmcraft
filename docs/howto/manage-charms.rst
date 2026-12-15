@@ -1,5 +1,8 @@
 .. _manage-charms:
 
+.. meta::
+    :description: How to manage the full life cycle of a Juju charm with Charmcraft. This guide covers initializing, configuring, packing, publishing to Charmhub, and managing channel revisions.
+
 Manage charms
 =============
 
@@ -12,48 +15,66 @@ start with :external+juju:ref:`manage-charms` in Juju.
 Initialise a charm
 ------------------
 
-.. admonition:: Best practice
-    :class: hint
+Before you initialise a charm project, decide what to call your charm.
 
-    If you're setting up a ``git`` repository: name it using the pattern
-    ``<charm name>-operator``. For the charm name, see :ref:`specify-a-name`.
+A charm's name is typically based on the name of the charm's workload. Use a different
+naming convention if your charm doesn't operate a workload. For detailed guidance, see
+:external+ops:ref:`Ops | How to initialise your project <init-charm>`. The Ops guidance
+also explains how to name your charm's Git repository.
 
-To initialise a charm project, create a directory for your charm, enter it, then run
-``charmcraft init`` with the ``--profile`` flag followed by a suitable profile name (for
-machine charms: ``machine``; for Kubernetes charms: ``kubernetes`` or
-``flask-framework``); that will create all the necessary files and even prepopulate them
-with useful content.
+To initialise a charm project, enter the directory that will contain your charm (likely
+in your charm's repository), then run ``charmcraft init``:
 
 .. code-block:: bash
 
-    charmcraft init --profile <profile>
+    charmcraft init --name <charm name> --profile <profile> [--base <base>]
 
-.. collapse:: Example session
+This will create all the necessary files and populate them with useful content.
 
-    .. code-block:: bash
+If the charm name you want is different from the current directory name, don't skip the
+``--name`` argument. Otherwise the charm name will match the directory name.
 
-        mkdir my-flask-app-k8s
-        cd my-flask-app-k8s/
-        charmcraft init --profile flask-framework
+``<profile>`` can be ``kubernetes`` for a Kubernetes charm, ``machine`` for a machine
+charm, or a 12-factor app charm such as ``flask-framework``. If you don't specify a
+profile, you get the ``kubernetes`` profile.
+
+Profiles that support multiple bases use Ubuntu 24.04 LTS by default. To select another
+available base variant, provide the base in ``<distribution>@<version>`` format. For
+example, initialize an Ubuntu 26.04 LTS Flask charm with
+``--profile flask-framework --base ubuntu@26.04``.
+
+.. dropdown:: Example session
 
     .. terminal::
+        :dir: ~/my-flask-app-k8s-operator
 
-        Charmed operator package file and directory tree initialised
-        Now edit the following package files to provide fundamental charm metadata
-        and other information:
+        charmcraft init --name my-flask-app-k8s --profile flask-framework --base ubuntu@26.04
+
+        Created project files for your charm:
 
         charmcraft.yaml
+        pyproject.toml
         src/charm.py
-        README.md
+        ...
 
-    .. code-block:: bash
+        To manage your charm's dependencies, use uv.
+
+        To migrate from the Charm plugin to the uv plugin, see:
+        https://canonical.com/juju/docs/charmcraft/stable/howto/migrate-plugins/charm-to-uv/
+
+        Next steps:
+
+        1. Run 'uv lock'
+        2. Edit charmcraft.yaml and pyproject.toml to provide metadata, then commit (including uv.lock)
+        3. Write your charm code and tests
+
+    .. terminal::
+        :dir: ~/my-flask-app-k8s-operator
 
         ls -R
 
-    .. terminal::
-
         .:
-        charmcraft.yaml  requirements.txt  src
+        charmcraft.yaml  pyproject.toml  src  tox.ini
 
         ./src:
         charm.py
@@ -66,10 +87,12 @@ for other operations. For example, to specify:
 - a different directory to operate in
 - a charm name different from the name of the root directory.
 
-.. _add-charm-project-metadata-an-icon-docs:
 
-Add charm project metadata, an icon, docs
------------------------------------------
+.. _add-charm-project-metadata-an-icon-docs:
+.. _configure-package-information:
+
+Configure package information
+-----------------------------
 
 Project information such as the name, description, web sites, and icon
 are set in the charm's project file, ``charmcraft.yaml``.
@@ -192,15 +215,18 @@ If you publish your charm on Charmhub, reference documentation about the charm's
 resources, actions, configurations, relations, and libraries is generated and
 published automatically in respective tabs.
 
-To add content to the **Description** tab,
-create a `Discourse <https://discourse.charmhub.io/>`_ topic and include its URL
-in your charm's project file under the
-:ref:`links.documentation <charmcraft-yaml-key-documentation>` key:
+Charmhub supports both `Discourse <https://discourse.charmhub.io/>`__ topics
+and externally-hosted documentation sites. With an externally-hosted site,
+Charmhub displays a **Read documentation** button that redirects users to the specified URL,
+while the **Description** tab displays your charm's basic metadata summary.
+
+To provide your main user documentation, include its URL in your charm's project file
+under the :ref:`links.documentation <charmcraft-yaml-key-documentation>` key. E.g.,
 
 .. code-block:: yaml
 
     links:
-      documentation: https://discourse.charmhub.io/t/traefik-k8s-docs-index/10778
+      documentation: https://documentation.ubuntu.com/traefik-k8s-charm
 
 The **Description** tab can contain additional documentation, such as tutorials or
 how-to guides.
@@ -218,7 +244,7 @@ a full `Diátaxis <https://diataxis.fr/>`_ navigation tree in the **Description*
 .. admonition:: Examples of good documentation in small charms
 
     * `Azure storage integrator <https://charmhub.io/azure-storage-integrator>`_ charm
-    * `Repo policy compliance <https://charmhub.io/repo-policy-compliance>`_ charm
+    * `Repository policy compliance <https://charmhub.io/repo-policy-compliance>`_ charm
 
 .. admonition:: Examples of good documentation in big charms
 
@@ -292,6 +318,8 @@ keys in your charm's project file:
     # The run time base, the base format is <os-name>@<os-release>,
     # accepted bases are:
     # - ubuntu@24.04
+    # - ubuntu@25.10
+    # - ubuntu@26.04
     base: <base>
     # The build time base, if not defined the base is also the build time
     # base, in addition to valid bases, the build-base can be "devel"
@@ -399,8 +427,8 @@ charm, set the ``peers``, ``provides``, or ``requires`` key in your charm's
 project file.
 
 
-Specify necessary libs
-~~~~~~~~~~~~~~~~~~~~~~
+Specify necessary :vale-ignore:`libs`
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 :ref:`manage-libraries` describes how to specify the necessary libraries.
 
@@ -409,9 +437,29 @@ Specify necessary libs
 Manage secrets
 ~~~~~~~~~~~~~~
 
-During operation, Juju mediates charm secrets.
-:external+juju:ref:`manage-secrets` in the Juju documentation describes
-how users work with charm secrets.
+    See first: :external+juju:ref:`Juju | Manage secrets <manage-secrets>`,
+    :external+juju:ref:`Juju | Secret <secret>`
+
+Charms can interact with Juju secrets in three ways:
+
+- **Charm owns a secret**: the charm creates and manages the secret, such as a
+  database credential shared with a related app via relation data.
+- **Charm observes a charm-owned secret**: the charm reads a secret created by
+  another charm, with the secret ID passed via relation data.
+- **Charm observes a user secret**: the charm reads a secret created by a Juju
+  user (``juju add-secret``), with the secret URI passed via a configuration
+  option of ``type: secret``.
+
+    See more: :external+ops:ref:`Ops | Manage secrets <manage-secrets>`,
+    :external+juju:ref:`Juju | Secret <secret>`
+
+The third case — **user secrets** — is the one that requires a Charmcraft
+declaration. To allow a Juju user to provide a secret to your charm, declare a
+configuration option of ``type: secret`` in your charm's project file:
+
+    See more: :ref:`charmcraft-yaml-key-config`
+
+    See next: :external+ops:ref:`Ops | Manage secrets <manage-secrets>`
 
 To provide a user-defined secret in your charm, add an entry to the
 :ref:`config.options <charmcraft-yaml-key-config>` key, with ``type: secret``.
@@ -419,7 +467,7 @@ To provide a user-defined secret in your charm, add an entry to the
 Specify necessary parts
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-:ref:`manage-parts` describes how to specify the necessary parts.
+:ref:`parts` describes how to specify the necessary parts.
 
 .. _pack-a-charm:
 
@@ -438,15 +486,13 @@ compile any modules, check that all the key files are in place, and produce a
 compressed archive with the extension ``.charm``. As you can verify, this archive
 is just a zip file with metadata and the operator code itself.
 
-.. collapse:: Example session for a charm called microsample-vm
+.. dropdown:: Example session for a charm called microsample-vm
 
     Pack the charm:
 
-    .. code-block:: bash
+    .. terminal::
 
         charmcraft pack
-
-    .. terminal::
 
         Created 'microsample-vm_ubuntu-22.04-amd64.charm'.
         Charms packed:
@@ -454,11 +500,9 @@ is just a zip file with metadata and the operator code itself.
 
     Optionally, verify that this has created a .charm file in your charm's root directory:
 
-    .. code-block:: bash
+    .. terminal::
 
         ls
-
-    .. terminal::
 
         CONTRIBUTING.md  charmcraft.yaml                          requirements.txt  tox.ini
         LICENSE          microsample-vm_ubuntu-22.04-amd64.charm  src
@@ -467,11 +511,9 @@ is just a zip file with metadata and the operator code itself.
     Optionally, verify that the .charm file is simply a zip file that contains
     everything you've packed plus any dependencies:
 
-    .. code-block:: bash
+    .. terminal::
 
         unzip -l microsample-vm_ubuntu-22.04-amd64.charm | { head; tail;}
-
-    .. terminal::
 
         Archive:  microsample-vm_ubuntu-22.04-amd64.charm
           Length      Date    Time    Name
@@ -505,7 +547,7 @@ to pack, whether to force pack if there are linting errors, etc.
 
 .. important::
 
-    When the charm is packed, a series of analyses and lintings will happen,
+    When the charm is packed, a series of analyses and lint checks will happen,
     you may receive warnings and even errors to help improve the quality of the
     charm. See more:
     :ref:`Charmcraft analyzers and linters <charmcraft-analyzers-and-linters>`
@@ -514,8 +556,8 @@ to pack, whether to force pack if there are linting errors, etc.
 
 .. _publish-a-charm:
 
-Publish a charm on Charmhub
----------------------------
+Publish a charm
+---------------
 
 1. Log in to Charmhub:
 
@@ -524,6 +566,8 @@ Publish a charm on Charmhub
        charmcraft login
 
 ..
+
+   See more: :ref:`how-to-log-in-to-charmhub`
 
 2. Register your charm's name (the one you specified in ``charmcraft.yaml`` > ``name``):
 
@@ -538,15 +582,15 @@ Publish a charm on Charmhub
        This automatically creates 4 channels, all with track ``latest`` but with
        different risk levels, namely, edge, beta, candidate, stable, respectively.
 
-3. :ref:`Upload <ref_commands_upload>` the charm to Charmhub. Use the
-``charmcraft upload`` command followed by the your charm's filepath.
-For example, if you are in the charm's root directory:
+   See more: :ref:`manage-channels`.
 
-   .. code-block:: bash
-
-       charmcraft upload my-awesome-charm.charm
+3. :ref:`Upload <ref_commands_upload>` the charm to Charmhub: Use the
+   ``charmcraft upload`` command followed by the your charm's path. E.g., if you
+   are in the charm's root directory,
 
    .. terminal::
+
+       charmcraft upload my-awesome-charm.charm
 
        Revision 1 of my-awesome-charm created
 
@@ -562,12 +606,9 @@ For example, if you are in the charm's root directory:
 upload them explicitly to Charmhub as well. They aren't packed with the
 rest of the charm project. For example:
 
-   .. code-block:: bash
-
-       charmcraft upload-resource my-awesome-charm someresource
-       --filepath=/tmp/superdb.bin
-
    .. terminal::
+
+       charmcraft upload-resource my-awesome-charm someresource --filepath=/tmp/superdb.bin
 
        Revision 1 created of resource 'someresource' for charm 'my-awesome-charm'
 
@@ -581,12 +622,9 @@ rest of the charm project. For example:
    target release channel. For a charm that has a resource, also specify the
    resource and its revision. For example:
 
-   .. code-block:: bash
-
-       charmcraft release my-awesome-charm --revision=1 --channel=beta
-       --resource someresource:1
-
    .. terminal::
+
+       charmcraft release my-awesome-charm --revision=1 --channel=beta --resource someresource:1
 
        Revision 1 of charm 'my-awesome-charm' released to beta (attaching resources: 'someresource' r1)
 

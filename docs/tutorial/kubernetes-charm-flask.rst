@@ -1,7 +1,16 @@
 .. _write-your-first-kubernetes-charm-for-a-flask-app:
 
+.. meta::
+    :description: Learn the process of building and deploying a Kubernetes charm for a Flask app. In this tutorial, we use the flask-framework extension to package and orchestrate the app.
+
 Write your first Kubernetes charm for a Flask app
 =================================================
+
+.. note::
+
+    For Ubuntu 26.04 LTS, follow the
+    :external+12-factor:ref:`Flask tutorial <tutorial-kubernetes-charm-flask-26-04>`
+    in the 12-Factor app support documentation.
 
 Imagine you have a Flask app backed up by a database
 such as PostgreSQL and need to deploy it. In a traditional setup,
@@ -29,7 +38,7 @@ What you'll need
 
 - A local system, e.g., a laptop, with AMD64 or ARM64 architecture which
   has sufficient resources to launch a virtual machine with 4 CPUs,
-  4 GB RAM, and a 50 GB disk.
+  8 GB RAM, and a 50 GB disk.
 - Familiarity with Linux.
 
 The RAM and disk space are necessary to set up all the required software and
@@ -39,7 +48,7 @@ than the sufficient resources, the tutorial will take longer to complete.
 What you'll do
 --------------
 
-#. Create a Flask app.
+#. Create a Flask app with Flask |conf_flask_version|.
 #. Use that to create a rock with Rockcraft.
 #. Use that to create a charm with Charmcraft.
 #. Use that to test, deploy, configure, etc., your Flask app on a local
@@ -86,6 +95,7 @@ Then, copy the following text into it, and save:
 
 .. literalinclude:: code/flask/requirements.txt
     :caption: ~/flask-hello-world/requirements.txt
+    :lines: 2-
 
 .. note::
 
@@ -181,7 +191,7 @@ The top of the file should look similar to the following snippet:
     :caption: ~/flask-hello-world/rockcraft.yaml
 
     name: flask-hello-world
-    # see https://documentation.ubuntu.com/rockcraft/en/1.6.0/explanation/bases/
+    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
     # for more information about bases and using 'bare' bases for chiselled rocks
     base: ubuntu@22.04 # the base environment for this Flask app
     version: '0.1' # just for humans. Semantic versioning is recommended
@@ -204,7 +214,7 @@ Verify that the ``name`` is ``flask-hello-world``.
 The ``platforms`` key must match the architecture of your host.
 Edit the ``platforms`` key in ``rockcraft.yaml`` if required.
 
-Now let's pack the rock:
+Now let's :external+rockcraft:ref:`ref_commands_pack` the rock:
 
 .. literalinclude:: code/flask/task.yaml
     :language: bash
@@ -215,18 +225,14 @@ Now let's pack the rock:
 Depending on your system and network, this step can take several
 minutes to finish.
 
-.. admonition:: For more options when packing rocks
-
-    See the :external+rockcraft:ref:`ref_commands_pack` command reference.
-
 Once Rockcraft has finished packing the Flask rock,
 the terminal will respond with something similar to
 ``Packed flask-hello-world_0.1_<architecture>.rock``. The file name
 reflects your system's architecture. After the initial
 pack, subsequent rock packings are faster.
 
-The rock needs to be copied to the MicroK8s registry. This registry acts as a
-temporary Dockerhub, storing OCI archives so they can be downloaded and
+The rock needs to be copied to the local registry. This registry acts as a
+temporary Docker Hub, storing OCI archives so they can be downloaded and
 deployed in the Kubernetes cluster. Copy the rock:
 
 .. literalinclude:: code/flask/task.yaml
@@ -240,14 +246,9 @@ This command contains the following pieces:
 - ``--insecure-policy``: adopts a permissive policy that
   removes the need for a dedicated policy file.
 - ``--dest-tls-verify=false``: disables the need for HTTPS
-  and verify certificates while interacting with the MicroK8s registry.
+  and certificate verification while interacting with the local registry.
 - ``oci-archive``: specifies the rock we created for our Flask app.
-- ``docker``: specifies the name of the image in the MicroK8s registry.
-
-.. seealso::
-
-    See more: `Ubuntu manpage | skopeo
-    <https://manpages.ubuntu.com/manpages/jammy/man1/skopeo.1.html>`_
+- ``docker``: specifies the name of the image in the local registry.
 
 
 Create the charm
@@ -286,7 +287,7 @@ The files will automatically be created in your working directory.
     ``flask-framework`` profile? Run ``charmcraft expand-extensions``
     from the ``~/flask-hello-world/charm/`` directory.
 
-Let's pack the charm:
+Let's :literalref:`pack<ref_commands_pack>` the charm:
 
 .. literalinclude:: code/flask/task.yaml
     :language: bash
@@ -299,13 +300,9 @@ minutes to finish.
 
 Once Charmcraft has finished packing the charm, the terminal will
 respond with something similar to
-``Packed flask-hello-world_ubuntu-24.04-<architecture>.charm``. The file name
+``Packed flask-hello-world_<architecture>.charm``. The file name
 reflects your system's architecture. After the initial
 pack, subsequent charm packings are faster.
-
-.. admonition:: For more options when packing charms
-
-    See the :literalref:`pack<ref_commands_pack>` command reference.
 
 
 Deploy the Flask app
@@ -346,8 +343,9 @@ app. Deploy using Juju by specifying the OCI image name with the
     :end-before: [docs:deploy-flask-app-end]
     :dedent: 2
 
-It will take a few minutes to deploy the Flask app. You can monitor its
-progress with:
+It will take a few minutes to deploy the Flask app. You can run
+:external+juju:ref:`juju status <command-juju-status>` to monitor its
+progress:
 
 .. code-block:: bash
 
@@ -355,24 +353,22 @@ progress with:
 
 It can take a couple of minutes for the app to finish the deployment.
 Once the status of the App has gone to ``active``, you can stop watching
-using :kbd:`Ctrl` + :kbd:`C`.
-
-.. tip::
-
-    To monitor your deployment, keep a ``juju status`` session active in a
-    second terminal.
-
-    See more: :external+juju:ref:`Juju | juju status <command-juju-status>`
+using :kbd:`Ctrl` + :kbd:`C`. To monitor your deployment, keep a
+``juju status`` session active in a second terminal.
 
 The Flask app should now be running. We can monitor the status of
 the deployment using ``juju status`` which should be similar to the
 following output:
 
 .. terminal::
-    :input: juju status
+    :user: ubuntu
+    :host: charm-dev
+    :dir: ~/flask-hello-world/charm
+
+    juju status
 
     Model              Controller      Cloud/Region        Version  SLA          Timestamp
-    flask-hello-world  dev-controller  microk8s/localhost  3.6.2    unsupported  17:04:11+10:00
+    flask-hello-world  dev-controller  k8s-cloud  3.6.2    unsupported  17:04:11+10:00
 
     App           Version  Status  Scale  Charm              Channel  Rev  Address         Exposed  Message
     flask-hello-world      active      1  flask-hello-world             0  10.152.183.166  no
@@ -390,7 +386,8 @@ Let's expose the app using ingress so that we can access it. Deploy the
     :dedent: 2
 
 The hostname of the app needs to be defined so that it is accessible via
-the ingress. We will also set the default route to be the root endpoint:
+the ingress. We also route all paths to the app with the ``/.*`` pattern, since a plain ``/`` only matches the root endpoint, and target
+the ``cilium`` ingress class that Canonical Kubernetes uses for its ingress:
 
 .. literalinclude:: code/flask/task.yaml
     :language: bash
@@ -400,17 +397,18 @@ the ingress. We will also set the default route to be the root endpoint:
 
 Monitor ``juju status`` until everything has a status of ``active``.
 
-Test the deployment by sending a request via the ingress:
+Test the deployment by sending a request via the ingress. The following
+commands reuse the ``INGRESS_IP`` value you set during setup:
 
 .. code-block:: bash
 
-    curl http://flask-hello-world --resolve flask-hello-world:80:127.0.0.1
+    curl http://flask-hello-world --resolve flask-hello-world:80:$INGRESS_IP
 
 The request should return the ``Hello, world!`` greeting.
 
 .. note::
 
-    The ``--resolve flask-hello-world:80:127.0.0.1`` option to the ``curl``
+    The ``--resolve flask-hello-world:80:$INGRESS_IP`` option to the ``curl``
     command is a way of resolving the hostname of the request without
     setting a DNS record.
 
@@ -446,7 +444,7 @@ top of the ``rockcraft.yaml`` file looks similar to the following:
     :emphasize-lines: 5
 
     name: flask-hello-world
-    # see https://documentation.ubuntu.com/rockcraft/en/1.6.0/explanation/bases/
+    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
     # for more information about bases and using 'bare' bases for chiselled rocks
     base: ubuntu@22.04 # the base environment for this Flask app
     version: '0.2' # just for humans. Semantic versioning is recommended
@@ -516,7 +514,7 @@ Check that the response is still ``Hello, world!`` using:
 
 .. code-block:: bash
 
-    curl http://flask-hello-world --resolve flask-hello-world:80:127.0.0.1
+    curl http://flask-hello-world --resolve flask-hello-world:80:$INGRESS_IP
 
 Now let's change the greeting:
 
@@ -530,7 +528,7 @@ Wait for the app to restart, then check the response:
 
 .. code-block:: bash
 
-    curl http://flask-hello-world --resolve flask-hello-world:80:127.0.0.1
+    curl http://flask-hello-world --resolve flask-hello-world:80:$INGRESS_IP
 
 The response should now return the updated ``Hi!`` greeting.
 
@@ -567,16 +565,10 @@ and paste the following code into it:
     ``POSTGRESQL_DB_CONNECT_STRING`` environment variable once
     PostgreSQL has been integrated with the charm.
 
-.. tip::
-
-    In production you can also use the ``migrate.sh`` file
-    and run CLI tools for database migration.
-
-    See more:
-    :ref:`Flask framework extension | Regarding the migrate.sh file <flask-migrate-sh>`.
-
-    You could also use different tooling for migration, for example
-    `Alembic <https://alembic.sqlalchemy.org/en/latest/>`__.
+You can also visit :ref:`Regarding the migrate.sh file <flask-migrate-sh>`
+to learn how to use the ``migrate.sh`` file and run CLI tools for database
+migration in production. Alternatively, use a different tooling for
+migration, for example `Alembic <https://alembic.sqlalchemy.org/en/latest/>`__.
 
 Update the rock again
 ~~~~~~~~~~~~~~~~~~~~~
@@ -589,7 +581,7 @@ top of the ``rockcraft.yaml`` file looks similar to the following:
     :emphasize-lines: 5
 
     name: flask-hello-world
-    # see https://documentation.ubuntu.com/rockcraft/en/1.6.0/explanation/bases/
+    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
     # for more information about bases and using 'bare' bases for chiselled rocks
     base: ubuntu@22.04 # the base environment for this Flask app
     version: '0.3' # just for humans. Semantic versioning is recommended
@@ -664,7 +656,7 @@ Send a request to the endpoint:
 
 .. code-block:: bash
 
-    curl http://flask-hello-world --resolve flask-hello-world:80:127.0.0.1
+    curl http://flask-hello-world --resolve flask-hello-world:80:$INGRESS_IP
 
 It should still return the ``Hi!`` greeting.
 
@@ -672,17 +664,28 @@ Check the total number of visitors:
 
 .. code-block:: bash
 
-    curl http://flask-hello-world/visitors --resolve flask-hello-world:80:127.0.0.1
+    curl http://flask-hello-world/visitors --resolve flask-hello-world:80:$INGRESS_IP
 
 This request should return ``1`` after the previous request to the root endpoint.
 This should be incremented each time the root endpoint is requested. If we
 repeat this process, the output should be as follows:
 
 .. terminal::
-    :input: curl http://flask-hello-world --resolve flask-hello-world:80:127.0.0.1
+    :user: ubuntu
+    :host: charm-dev
+    :dir: ~/flask-hello-world/charm
+
+    curl http://flask-hello-world --resolve flask-hello-world:80:$INGRESS_IP
 
     Hi!
-    :input: curl http://flask-hello-world/visitors --resolve flask-hello-world:80:127.0.0.1
+
+.. terminal::
+    :user: ubuntu
+    :host: charm-dev
+    :dir: ~/flask-hello-world/charm
+
+    curl http://flask-hello-world/visitors --resolve flask-hello-world:80:$INGRESS_IP
+
     2
 
 Tear things down

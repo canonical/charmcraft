@@ -1,6 +1,10 @@
 name: Schema
 on: [pull_request]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CHARMCRAFT_JSON: schema/charmcraft.json
 
@@ -10,7 +14,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -26,20 +30,20 @@ jobs:
 
       - name: Check with stored schema
         run: |
-          test -f $CHARMCRAFT_JSON &&
-          diff generated_schema.json $CHARMCRAFT_JSON
+          test -f "$CHARMCRAFT_JSON" &&
+          diff generated_schema.json "$CHARMCRAFT_JSON"
 
   validate-schema:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: "24"
 
@@ -51,8 +55,8 @@ jobs:
           # Don't fail immediately if one validation fails
           EXIT_CODE=0
           for proj_file in tests/spread/smoketests/basic/charmcraft*; do
-            if ! ajv validate -s $CHARMCRAFT_JSON \
-              -d $proj_file \
+            if ! ajv validate -s "$CHARMCRAFT_JSON" \
+              -d "$proj_file" \
               --strict=false --spec=draft2020; then
               EXIT_CODE=1
             fi

@@ -98,27 +98,29 @@ def test_charmplugin_get_build_commands_ubuntu(
     )
 
     assert charm_plugin.get_build_commands() == [
-        "env -i LANG=C.UTF-8 LC_ALL=C.UTF-8 "
-        "CRYPTOGRAPHY_OPENSSL_NO_LEGACY=true "
-        f"PIP_CONSTRAINT={pip_constraint_file} "
-        "PATH=/some/path SNAP=snap_value "
-        "SNAP_ARCH=snap_arch_value SNAP_NAME=snap_name_value "
-        "SNAP_VERSION=snap_version_value http_proxy=http_proxy_value "
-        "https_proxy=https_proxy_value no_proxy=no_proxy_value "
-        f"{sys.executable} -u -I "
-        f"{charm_builder.__file__} "
-        f"--builddir {str(tmp_path)}/parts/foo/build "
-        f"--installdir {str(tmp_path)}/parts/foo/install "
-        f"--entrypoint {str(tmp_path)}/parts/foo/build/entrypoint "
-        "-p pip "
-        "-p setuptools "
-        "-p wheel "
-        "-b pkg1 "
-        "-b pkg2 "
-        "-p pkg3 "
-        "-p pkg4 "
-        "-r reqs1.txt "
-        "-r reqs2.txt"
+        (
+            "env -i LANG=C.UTF-8 LC_ALL=C.UTF-8 "
+            "CRYPTOGRAPHY_OPENSSL_NO_LEGACY=true "
+            f"PIP_CONSTRAINT={pip_constraint_file} "
+            "PATH=/some/path SNAP=snap_value "
+            "SNAP_ARCH=snap_arch_value SNAP_NAME=snap_name_value "
+            "SNAP_VERSION=snap_version_value http_proxy=http_proxy_value "
+            "https_proxy=https_proxy_value no_proxy=no_proxy_value "
+            f"{sys.executable} -u -I "
+            f"{charm_builder.__file__} "
+            f"--builddir {str(tmp_path)}/parts/foo/build "
+            f"--installdir {str(tmp_path)}/parts/foo/install "
+            f"--entrypoint {str(tmp_path)}/parts/foo/build/entrypoint "
+            "-p pip "
+            "-p setuptools "
+            "-p wheel "
+            "-b pkg1 "
+            "-b pkg2 "
+            "-p pkg3 "
+            "-p pkg4 "
+            "-r reqs1.txt "
+            "-r reqs2.txt"
+        )
     ]
 
     # check the callback is properly registered for running own method after build
@@ -148,14 +150,14 @@ def test_charmpluginproperties_entrypoint_ok():
     """Simple valid entrypoint."""
     content = {"source": ".", "charm-entrypoint": "myep.py"}
     properties = parts.plugins.CharmPlugin.properties_class.unmarshal(content)
-    assert properties.charm_entrypoint == "myep.py"
+    assert properties.charm_entrypoint == "myep.py"  # ty: ignore[missing-attribute]
 
 
 def test_charmpluginproperties_entrypoint_default():
     """Specific default if not configured."""
     content = {"source": "."}
     properties = parts.plugins.CharmPlugin.properties_class.unmarshal(content)
-    assert properties.charm_entrypoint == "src/charm.py"
+    assert properties.charm_entrypoint == "src/charm.py"  # ty: ignore[missing-attribute]
 
 
 def test_charmpluginproperties_entrypoint_relative(tmp_path):
@@ -163,7 +165,7 @@ def test_charmpluginproperties_entrypoint_relative(tmp_path):
     absolute_path = tmp_path / "myep.py"
     content = {"source": str(tmp_path), "charm-entrypoint": str(absolute_path)}
     properties = parts.plugins.CharmPlugin.properties_class.unmarshal(content)
-    assert properties.charm_entrypoint == "myep.py"
+    assert properties.charm_entrypoint == "myep.py"  # ty: ignore[missing-attribute]
 
 
 def test_charmpluginproperties_entrypoint_outside_project_absolute(tmp_path):
@@ -200,7 +202,7 @@ def test_charmpluginproperties_requirements_default(tmp_path):
     """The configuration is empty by default."""
     content = {"source": str(tmp_path)}
     properties = parts.plugins.CharmPlugin.properties_class.unmarshal(content)
-    assert properties.charm_requirements == []
+    assert properties.charm_requirements == []  # ty: ignore[missing-attribute]
 
 
 def test_charmpluginproperties_requirements_filepresent_ok(tmp_path: pathlib.Path):
@@ -217,4 +219,4 @@ def test_charmpluginproperties_requirements_filepresent_but_configured(tmp_path)
     (tmp_path / "alternative.txt").write_text("somedep")
     content = {"source": str(tmp_path), "charm-requirements": ["alternative.txt"]}
     properties = parts.plugins.CharmPlugin.properties_class.unmarshal(content)
-    assert properties.charm_requirements == ["alternative.txt"]
+    assert properties.charm_requirements == ["alternative.txt"]  # ty: ignore[missing-attribute]

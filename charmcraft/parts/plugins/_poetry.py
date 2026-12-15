@@ -34,7 +34,7 @@ class PoetryPlugin(poetry_plugin.PoetryPlugin):
     """Charmcraft-specific version of the poetry plugin."""
 
     properties_class = PoetryPluginProperties
-    _options: PoetryPluginProperties  # type: ignore[reportIncompatibleVariableOverride]
+    _options: PoetryPluginProperties  # type: ignore[reportIncompatibleVariableOverride]  # ty: ignore[incompatible-mutable-override]
 
     def get_build_environment(self) -> dict[str, str]:
         return utils.extend_python_build_environment(super().get_build_environment())
@@ -76,7 +76,7 @@ class PoetryPlugin(poetry_plugin.PoetryPlugin):
         return [
             *super()._get_package_install_commands(),
             *utils.get_charm_copy_commands(
-                self._part_info.part_build_dir, self._part_info.part_install_dir
+                self._part_info.part_build_subdir, self._part_info.part_install_dir
             ),
         ]
 

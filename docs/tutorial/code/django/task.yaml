@@ -5,12 +5,12 @@
 # markers for including said instructions
 # as snippets in the docs.
 ###########################################
-summary: Getting started with Django tutorial
+summary: 12-factor Django tutorial
 
 kill-timeout: 50m
 
 restore: |
-  rm -rf $HOME/tmp $HOME/django-hello-world
+  rm -rf $HOME/tmp $HOME/django-tutorial
   juju destroy-model django-hello-world \
   --destroy-storage --no-prompt --force || true
 
@@ -28,8 +28,8 @@ execute: |
   unset CHARMCRAFT_REGISTRY_URL
 
   # Create working dir and cd
-  mkdir django-hello-world
-  cd django-hello-world
+  mkdir django-tutorial
+  cd django-tutorial
 
   # [docs:create-venv]
   sudo apt update && sudo apt install python3-venv -y
@@ -37,7 +37,7 @@ execute: |
   source .venv/bin/activate
   # [docs:create-venv-end]
 
-  mv $HOME/tmp/requirements.txt $HOME/django-hello-world/
+  mv $HOME/tmp/requirements.txt $HOME/django-tutorial/
   # [docs:install-requirements]
   pip install -r requirements.txt
   # [docs:install-requirements-end]
@@ -50,7 +50,7 @@ execute: |
   cd django_hello_world
 
   # Update settings.py file
-  cat $HOME/tmp/settings_local_run.py > $HOME/django-hello-world/django_hello_world/django_hello_world/settings.py
+  cat $HOME/tmp/settings_local_run.py > $HOME/django-tutorial/django_hello_world/django_hello_world/settings.py
 
   # Run Django app locally
   ./manage.py runserver 0.0.0.0:8000 &
@@ -61,26 +61,24 @@ execute: |
   curl localhost:8000 | grep Congratulations
 
   kill $!
-  cd $HOME/django-hello-world
+  cd $HOME/django-tutorial
 
   # [docs:create-rockcraft-yaml]
-  rockcraft init --profile django-framework
+  rockcraft init --name django-hello-world --profile django-framework
   # [docs:create-rockcraft-yaml-end]
 
   sed -i "s/name: .*/name: django-hello-world/g" rockcraft.yaml
   sed -i "s/amd64/$(dpkg --print-architecture)/g" rockcraft.yaml
 
   # Update settings.py file
-  cat $HOME/tmp/settings_init_rock.py > $HOME/django-hello-world/django_hello_world/django_hello_world/settings.py
+  cat $HOME/tmp/settings_init_rock.py > $HOME/django-tutorial/django_hello_world/django_hello_world/settings.py
 
   # [docs:pack]
   rockcraft pack
   # [docs:pack-end]
 
   # [docs:skopeo-copy]
-  rockcraft.skopeo copy \
-    --insecure-policy \
-    --dest-tls-verify=false \
+  rockcraft.skopeo --insecure-policy copy --dest-tls-verify=false \
     oci-archive:django-hello-world_0.1_$(dpkg --print-architecture).rock \
     docker://localhost:32000/django-hello-world:0.1
   # [docs:skopeo-copy-end]
@@ -112,13 +110,13 @@ execute: |
 
   # [docs:deploy-django-app]
   juju deploy \
-    ./django-hello-world_ubuntu-22.04-$(dpkg --print-architecture).charm \
+    ./django-hello-world_$(dpkg --print-architecture).charm \
     django-hello-world --resource \
     django-app-image=localhost:32000/django-hello-world:0.1
   # [docs:deploy-django-app-end]
 
   # [docs:deploy-postgres]
-  juju deploy postgresql-k8s --trust --channel 14/edge
+  juju deploy postgresql-k8s --trust --channel 16/stable
   # [docs:deploy-postgres-end]
 
   # [docs:integrate-postgres]
@@ -140,7 +138,8 @@ execute: |
 
   # [docs:config-nginx]
   juju config nginx-ingress-integrator \
-    service-hostname=django-hello-world path-routes=/ rewrite-enabled=false rewrite-target=/
+    service-hostname=django-hello-world path-routes='/.*' rewrite-enabled=false rewrite-target=/ \
+    ingress-class=cilium
   # [docs:config-nginx-end]
 
   # give Juju some time to deploy the apps
@@ -150,10 +149,12 @@ execute: |
   juju status --relations
 
   # wait until the endpoint works
-  retry -n 5 --wait 5 curl --fail http://django-hello-world --resolve django-hello-world:80:127.0.0.1
+  # Canonical Kubernetes serves the ingress at the VM's address
+  INGRESS_IP=$(ip -4 route get 2.2.2.2 | grep -oP 'src \K[0-9.]+')
+  retry -n 24 --wait 5 curl --fail http://django-hello-world --resolve django-hello-world:80:$INGRESS_IP
 
   # curl the Django app
-  curl http://django-hello-world --resolve django-hello-world:80:127.0.0.1 | grep Congratulations
+  curl http://django-hello-world --resolve django-hello-world:80:$INGRESS_IP | grep Congratulations
 
   cd ..
   cd django_hello_world
@@ -184,7 +185,7 @@ execute: |
   # [docs:refresh-deployment]
   cd charm
   juju refresh django-hello-world \
-      --path=./django-hello-world_ubuntu-22.04-$(dpkg --print-architecture).charm \
+      --path=./django-hello-world_$(dpkg --print-architecture).charm \
       --resource django-app-image=localhost:32000/django-hello-world:0.2
   # [docs:refresh-deployment-end]
 
@@ -196,7 +197,7 @@ execute: |
   juju wait-for application django-hello-world --query='status=="active"' --timeout 10m
 
   # curl and check that the response is Hello, world!
-  retry -n 5 --wait 5 sh -c "curl http://django-hello-world --resolve django-hello-world:80:127.0.0.1 | grep Hello"
+  retry -n 24 --wait 5 sh -c "curl http://django-hello-world --resolve django-hello-world:80:$INGRESS_IP | grep Hello"
 
   cd ..
   # Update django_hello_world/greeting/views.py
@@ -219,7 +220,7 @@ execute: |
   # [docs:repack-refresh-2nd-deployment]
   charmcraft pack
   juju refresh django-hello-world \
-    --path=./django-hello-world_ubuntu-22.04-$(dpkg --print-architecture).charm \
+    --path=./django-hello-world_$(dpkg --print-architecture).charm \
     --resource django-app-image=localhost:32000/django-hello-world:0.3
   # [docs:repack-refresh-2nd-deployment-end]
 
@@ -227,7 +228,7 @@ execute: |
   juju wait-for application django-hello-world --query='status=="active"' --timeout 10m
 
   # curl and check that the response is still Hello, world!
-  retry -n 5 --wait 5 sh -c "curl http://django-hello-world --resolve django-hello-world:80:127.0.0.1 | grep Hello"
+  retry -n 24 --wait 5 sh -c "curl http://django-hello-world --resolve django-hello-world:80:$INGRESS_IP | grep Hello"
 
   # [docs:change-config]
   juju config django-hello-world greeting='Hi!'
@@ -237,7 +238,7 @@ execute: |
   juju wait-for application django-hello-world --query='status=="active"' --timeout 10m
 
   # curl and check that the response is now Hi
-  retry -n 5 --wait 5 sh -c "curl http://django-hello-world --resolve django-hello-world:80:127.0.0.1 | grep Hi"
+  retry -n 24 --wait 5 sh -c "curl http://django-hello-world --resolve django-hello-world:80:$INGRESS_IP | grep Hi"
 
   # [docs:clean-environment]
   charmcraft clean

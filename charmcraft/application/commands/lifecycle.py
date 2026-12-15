@@ -24,7 +24,6 @@ from typing import TYPE_CHECKING, Any, cast
 import craft_cli
 from craft_application.commands import lifecycle
 from craft_application.util import is_managed_mode
-from craft_cli import CraftError
 from typing_extensions import override
 
 from charmcraft import models, utils
@@ -33,6 +32,7 @@ if TYPE_CHECKING:  # pragma: no cover
     import argparse
 
     from charmcraft.services.charmlibs import CharmLibsService
+    from charmcraft.services.package import PackageService
     from charmcraft.services.store import StoreService
 
 
@@ -62,10 +62,10 @@ class PackCommand(lifecycle.PackCommand):
         upload it to Charmhub with `charmcraft upload`.
 
         For the charm you must be inside a charm directory with a valid
-        `metadata.yaml`, `requirements.txt` including the `ops` package
-        for the Python operator framework, and an operator entrypoint,
-        usually `src/charm.py`.  See `charmcraft init` to create a
-        template charm directory structure.
+        `charmcraft.yaml` containing the charm metadata, a `requirements.txt`
+        including the `ops` package for the Python operator framework, and an
+        operator entrypoint, usually `src/charm.py`.  See `charmcraft help init`
+        to create a template charm directory structure.
         """
     )
 
@@ -108,21 +108,6 @@ class PackCommand(lifecycle.PackCommand):
     def _should_add_shell_args() -> bool:
         return True
 
-    def _validate_bases_indices(self, bases_indices):
-        """Validate that bases index is valid."""
-        if bases_indices is None:
-            return
-
-        project = cast(models.Charm, self._services.project)
-
-        msg = "Bases index '{}' is invalid (must be >= 0 and fit in configured bases)."
-        len_configured_bases = len(project.bases)
-        for bases_index in bases_indices:
-            if bases_index < 0:
-                raise CraftError(msg.format(bases_index))
-            if bases_index >= len_configured_bases:
-                raise CraftError(msg.format(bases_index))
-
     def _update_charm_libs(self) -> None:
         """Update charm libs attached to the project."""
         craft_cli.emit.progress(
@@ -164,25 +149,40 @@ class PackCommand(lifecycle.PackCommand):
         if project.charm_libs:
             self._update_charm_libs()
 
+        # In managed mode (inside the container), pack to the project directory
+        # instead of the user-specified output directory, which is a host path
+        # that doesn't exist inside the container. The outer instance handles
+        # moving artifacts to the requested output directory after the container
+        # finishes.
+        if is_managed_mode():
+            parsed_args.output = pathlib.Path()
+
         result = super()._run(parsed_args, step_name, **kwargs)
 
         # Move artifacts in the outer instance.
         if not is_managed_mode():
-            state_service = self._services.get("state")
-            try:
-                artifacts = cast(dict[str, pathlib.Path], state_service.get("artifact"))
-            except KeyError:
-                craft_cli.emit.debug(
-                    "Could not find artifacts in the state service. Not moving."
-                )
-            else:
+            package_service = cast("PackageService", self._services.get("package"))
+            found_any = False
+            for build_info in self._services.get("build_plan").plan():
+                try:
+                    artifacts = package_service.read_artifacts_state(
+                        build_info.platform
+                    )
+                except KeyError:
+                    continue
+                found_any = True
                 project_dir = parsed_args.project_dir or pathlib.Path.cwd()
                 output_dir = parsed_args.output or pathlib.Path.cwd()
 
-                for artifact in artifacts.values():
-                    old_path = project_dir / artifact
-                    new_path = output_dir / artifact
+                for artifact_path in artifacts.values():
+                    old_path = project_dir / artifact_path
+                    new_path = output_dir / artifact_path
                     if old_path != new_path:
+                        new_path.parent.mkdir(parents=True, exist_ok=True)
                         old_path.rename(new_path)
+            if not found_any:
+                craft_cli.emit.debug(
+                    "Could not find artifacts in the state service. Not moving."
+                )
 
         return result

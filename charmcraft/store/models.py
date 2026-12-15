@@ -17,7 +17,7 @@
 
 import contextlib
 import dataclasses
-import datetime
+import datetime as dt
 import enum
 import functools
 from dataclasses import dataclass
@@ -123,7 +123,7 @@ class Revision:
 
     revision: int
     version: str | None
-    created_at: datetime.datetime
+    created_at: dt.datetime
     status: str
     errors: list[Error]
     bases: list[Base | None]
@@ -151,7 +151,7 @@ class Release:
 
     revision: int
     channel: str
-    expires_at: datetime.datetime
+    expires_at: dt.datetime
     resources: list[Resource]
     base: Base | None
 
@@ -215,7 +215,7 @@ class RegistryCredentials:
 
 @functools.total_ordering
 @enum.unique
-class Risk(enum.Enum):  # noqa: PLW1641
+class Risk(enum.Enum):
     """Standard risk tracks for a channel, orderable but not comparable to an int."""
 
     STABLE = 0
@@ -235,7 +235,7 @@ class Risk(enum.Enum):  # noqa: PLW1641
 
 
 @dataclass(frozen=True)
-class ChannelData:  # noqa: PLW1641
+class ChannelData:
     """Data class for a craft store channel."""
 
     track: str | None

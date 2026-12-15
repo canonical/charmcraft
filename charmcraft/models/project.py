@@ -16,7 +16,8 @@
 """Project-related models for Charmcraft."""
 
 import abc
-import datetime
+import datetime as dt
+import os
 import pathlib
 import re
 import textwrap
@@ -34,7 +35,7 @@ import pydantic
 import pydantic.v1
 from craft_application import errors, models
 from craft_application.models import PlatformsDict, VersionStr
-from craft_application.util import humanize_list, safe_yaml_load
+from craft_application.util import humanize_list, is_managed_mode, safe_yaml_load
 from craft_cli import CraftError, emit
 from pydantic.json_schema import SkipJsonSchema
 from typing_extensions import Self, override
@@ -184,6 +185,18 @@ class CharmcraftProject(models.Project, metaclass=abc.ABCMeta):
     in order to preserve field order. It's registered as a virtual child class below.
     """
 
+    @classmethod
+    def _providers_base(cls, base: str) -> Any:  # noqa: ANN401
+        """Get a BaseAlias from the Project base.
+
+        This overrides the base implementation to return None if the base is unknown,
+        preventing validation errors on build-base for new or experimental bases.
+        """
+        try:
+            return super()._providers_base(base)
+        except ValueError:
+            return None
+
     type: Literal["charm"]
     title: models.ProjectTitle | None = None
     summary: CharmcraftSummaryStr | None = None
@@ -214,11 +227,11 @@ class CharmcraftProject(models.Project, metaclass=abc.ABCMeta):
 
     # Allow setting this - we don't do anything with it though, so we don't show it in the schema.
     version: SkipJsonSchema[VersionStr | None] = None
-    license: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]
+    license: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]  # ty: ignore[incompatible-mutable-override]
     # These are inside the "links" child model.
-    contact: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]
-    issues: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]
-    source_code: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]
+    contact: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]  # ty: ignore[incompatible-mutable-override]
+    issues: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]  # ty: ignore[incompatible-mutable-override]
+    source_code: SkipJsonSchema[None] = None  # pyright: ignore[reportIncompatibleVariableOverride]  # ty: ignore[incompatible-mutable-override]
 
     charm_libs: list[CharmLib] = pydantic.Field(
         default_factory=list, title="List of libraries to use for this charm"
@@ -226,15 +239,20 @@ class CharmcraftProject(models.Project, metaclass=abc.ABCMeta):
 
     # These private attributes are not part of the project model but are attached here
     # because Charmcraft uses this metadata.
-    _started_at: datetime.datetime = pydantic.PrivateAttr(
-        default_factory=lambda: datetime.datetime.now(tz=datetime.timezone.utc)
+    _started_at: dt.datetime = pydantic.PrivateAttr(
+        default_factory=lambda: dt.datetime.now(tz=dt.timezone.utc)
     )
     _valid: bool = pydantic.PrivateAttr(default=False)
 
     @property
-    def started_at(self) -> datetime.datetime:
+    def started_at(self) -> dt.datetime:
         """Get the time that Charmcraft started running."""
         return self._started_at
+
+    @classmethod
+    def _get_devel_bases(cls) -> Iterable[Any]:
+        """Return craft-application devel bases that require build-base: devel."""
+        return ()
 
     @classmethod
     def unmarshal(cls, data: dict[str, Any]):
@@ -400,10 +418,10 @@ class CharmProject(CharmcraftProject):
             "mysql-k8s",
         ],
     )
-    summary: CharmcraftSummaryStr = pydantic.Field(  # pyright: ignore[reportGeneralTypeIssues]
+    summary: CharmcraftSummaryStr = pydantic.Field(  # pyright: ignore[reportGeneralTypeIssues]  # ty: ignore[incompatible-mutable-override]
         description="A brief (one-line) summary of your charm.",
     )
-    description: str = pydantic.Field(  # pyright: ignore[reportGeneralTypeIssues]
+    description: str = pydantic.Field(  # pyright: ignore[reportGeneralTypeIssues]  # ty: ignore[incompatible-mutable-override]
         description="A multi-line summary of your charm."
     )
 
@@ -740,6 +758,11 @@ class CharmProject(CharmcraftProject):
             "Tag your cat pictures with #caturday",
         ],
     )
+    unitless: bool | None = pydantic.Field(
+        default=None,
+        description="(EXPERIMENTAL) Optional boolean to declare the charm unitless.",
+        examples=[True],
+    )
     links: Links | None = pydantic.Field(
         default=None,
         description=textwrap.dedent(
@@ -793,6 +816,14 @@ class CharmProject(CharmcraftProject):
         ],
     )
 
+    @pydantic.model_validator(mode="after")
+    def _warn_unitless_experimental(self) -> Self:
+        if self.unitless is not None and not is_managed_mode():
+            emit.warning(
+                "The 'unitless' field is experimental and is subject to change."
+            )
+        return self
+
 
 def _check_base_is_legacy(base: charmcraft.BaseDict) -> bool:
     """Check that the given base is a legacy base, usable with 'bases'."""
@@ -845,7 +876,7 @@ class BasesCharm(CharmProject):
         Annotated[BasesConfiguration, pydantic.BeforeValidator(_validate_base)]
     ] = pydantic.Field(min_length=1)
 
-    base: None = None
+    base: None = None  # ty: ignore[incompatible-mutable-override]
 
     parts: dict[str, dict[str, Any]] = pydantic.Field(
         default={"charm": {"plugin": "charm", "source": "."}},
@@ -875,8 +906,8 @@ class PlatformCharm(CharmProject):
     """Model for defining a charm using Platforms."""
 
     # Silencing pyright because it complains about missing default value
-    base: BaseStr | None = None
-    build_base: BuildBaseStr | None = None
+    base: BaseStr | None = None  # ty: ignore[incompatible-mutable-override]
+    build_base: BuildBaseStr | None = None  # ty: ignore[incompatible-mutable-override]
     platforms: PlatformsDict
 
     parts: dict[str, dict[str, Any]] = pydantic.Field(
@@ -927,27 +958,33 @@ class PlatformCharm(CharmProject):
     def _validate_removed_questing_plugins(
         cls, value: dict[str, dict[str, Any]], info: pydantic.ValidationInfo
     ) -> dict[str, dict[str, Any]]:
-        """Check that the charm and reactive plugins aren't used on Ubuntu 25.10+."""
+        """Check that the charm and reactive plugins are only used on supported bases."""
         plugins = {v.get("plugin", k) for k, v in value.items()}
-        if not plugins & {"charm", "reactive"}:
+        legacy_plugins = plugins & {"charm", "reactive"}
+        if not legacy_plugins:
             return value
-        if (base := info.data.get("base")) in const.CHARM_OR_REACTIVE_BASES:
-            return value
-        if base is not None:
-            raise ValueError(
-                f"Cannot use 'charm' or 'reactive' plugins with base {base!r}"
+
+        if base := info.data.get("base"):
+            build_base = info.data.get("build_base") or base
+            build_bases = {str(build_base)}
+        else:
+            # Multi-base charms.
+            build_bases = {
+                str(info.build_base)
+                for info in craft_platforms.charm.get_platforms_charm_build_plan(
+                    base=None,
+                    platforms=pydantic.TypeAdapter(PlatformsDict).dump_python(
+                        info.data["platforms"], mode="json", by_alias=True
+                    ),
+                )
+            }
+
+        effective_reactive_bases = const.REACTIVE_PLUGIN_BASES
+        if os.getenv(const.EXPERIMENTAL_EXTENSIONS_ENV_VAR):
+            effective_reactive_bases = (
+                effective_reactive_bases | const.REACTIVE_PLUGIN_EXPERIMENTAL_BASES
             )
-        # Multi-base charms.
-        build_bases = {
-            str(info.build_base)
-            for info in craft_platforms.charm.get_platforms_charm_build_plan(
-                base=None,
-                platforms=pydantic.TypeAdapter(PlatformsDict).dump_python(
-                    info.data["platforms"], mode="json", by_alias=True
-                ),
-            )
-        }
-        if invalid_bases := build_bases - const.CHARM_OR_REACTIVE_BASES:
+        if invalid_bases := build_bases - effective_reactive_bases:
             if len(invalid_bases) == 1:
                 raise ValueError(
                     f"Cannot use 'charm' or 'reactive' plugins with base {invalid_bases.pop()!r}"
@@ -956,6 +993,24 @@ class PlatformCharm(CharmProject):
             raise ValueError(
                 f"Cannot use 'charm' or 'reactive' plugins with bases {invalid_bases_str}"
             )
+
+        if "charm" in legacy_plugins:
+            effective_charm_bases = const.CHARM_PLUGIN_BASES
+            if os.getenv(const.EXPERIMENTAL_EXTENSIONS_ENV_VAR):
+                effective_charm_bases = (
+                    effective_charm_bases | const.CHARM_PLUGIN_EXPERIMENTAL_BASES
+                )
+            if invalid_bases := build_bases - effective_charm_bases:
+                if len(invalid_bases) == 1:
+                    raise ValueError(
+                        f"Cannot use 'charm' plugin with base {invalid_bases.pop()!r}"
+                    )
+                invalid_bases_str = humanize_list(
+                    sorted(invalid_bases), conjunction="or"
+                )
+                raise ValueError(
+                    f"Cannot use 'charm' plugin with bases {invalid_bases_str}"
+                )
         return value
 
 

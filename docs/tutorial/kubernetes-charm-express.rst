@@ -1,7 +1,16 @@
 .. _write-your-first-kubernetes-charm-for-a-expressjs-app:
 
+.. meta::
+    :description: Learn the process of building and deploying a Kubernetes charm for an Express app. In this tutorial, we use the express-framework extension to package and orchestrate the app.
+
 Write your first Kubernetes charm for an Express app
 ======================================================
+
+.. note::
+
+    For Ubuntu 26.04 LTS, follow the
+    :external+12-factor:ref:`Express tutorial <tutorial-kubernetes-charm-express-26-04>`
+    in the 12-Factor app support documentation.
 
 Imagine you have an Express app backed up by a database
 such as PostgreSQL and need to deploy it. In a traditional setup,
@@ -28,7 +37,7 @@ What you'll need
 
 - A local system, e.g., a laptop, with AMD64 or ARM64 architecture which
   has sufficient resources to launch a virtual machine with 4 CPUs,
-  4 GB RAM, and a 50 GB disk.
+  8 GB RAM, and a 50 GB disk.
 - Familiarity with Linux.
 
 The RAM and disk space are necessary to set up all the required software and
@@ -38,7 +47,7 @@ than the sufficient resources, the tutorial will take longer to complete.
 What you'll do
 --------------
 
-#. Create an Express app.
+#. Create an Express 4 app.
 #. Use that to create a rock with Rockcraft.
 #. Use that to create a charm with Charmcraft.
 #. Use that to test, deploy, configure, etc., your Express app on a local
@@ -64,15 +73,6 @@ Create a directory for the app:
     :language: bash
     :start-after: [docs:create-working-dir]
     :end-before: [docs:create-working-dir-end]
-    :dedent: 2
-
-As the ``expressjs-framework`` extensions for Rockcraft and Charmcraft are
-still in development, we must enable experimental extensions for each:
-
-.. literalinclude:: code/expressjs/task.yaml
-    :language: bash
-    :start-after: [docs:export-experimental-env-vars]
-    :end-before: [docs:export-experimental-env-vars-end]
     :dedent: 2
 
 Create the Express app
@@ -172,7 +172,7 @@ The top of the file should look similar to the following snippet:
     :caption: ~/expressjs-hello-world/rockcraft.yaml
 
     name: expressjs-hello-world
-    # see https://documentation.ubuntu.com/rockcraft/en/latest/explanation/bases/
+    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
     # for more information about bases and using 'bare' bases for chiselled rocks
     base: bare # as an alternative, a ubuntu base can be used
     build-base: ubuntu@24.04 # build-base is required when the base is bare
@@ -193,12 +193,12 @@ The top of the file should look similar to the following snippet:
 
     ...
 
-Verfiy that the ``name`` is ``expressjs-hello-world``.
+Verify that the ``name`` is ``expressjs-hello-world``.
 
 Ensure that ``platforms`` includes the architecture of your host.
 Edit the ``platforms`` key in ``rockcraft.yaml`` if required.
 
-Let's pack the rock:
+Let's :external+rockcraft:ref:`ref_commands_pack` the rock:
 
 .. literalinclude:: code/expressjs/task.yaml
     :language: bash
@@ -209,19 +209,15 @@ Let's pack the rock:
 Depending on your system and network, this step can take several
 minutes to finish.
 
-.. admonition:: For more options when packing rocks
-
-    See the :external+rockcraft:ref:`ref_commands_pack` command reference.
-
 Once Rockcraft has finished packing the Express rock,
 the terminal will respond with something similar to
 ``Packed expressjs-hello-world_0.1_<architecture>.rock``.
 The file name reflects your system's architecture. After
 the initial pack, subsequent rock packings are faster.
 
-The rock needs to be copied to the MicroK8s registry, which stores OCI
-archives so they can be downloaded and deployed in the Kubernetes cluster.
-Copy the rock:
+The rock needs to be copied to the local registry. This registry acts as a
+temporary Docker Hub, storing OCI archives so they can be downloaded and
+deployed in the Kubernetes cluster. Copy the rock:
 
 .. literalinclude:: code/expressjs/task.yaml
     :language: bash
@@ -234,15 +230,9 @@ This command contains the following pieces:
 - ``--insecure-policy``: adopts a permissive policy that
   removes the need for a dedicated policy file.
 - ``--dest-tls-verify=false``: disables the need for HTTPS
-  and verify certificates while interacting with the MicroK8s registry.
+  and certificate verification while interacting with the local registry.
 - ``oci-archive``: specifies the rock we created for our Express app.
-- ``docker``: specifies the name of the image in the MicroK8s registry.
-
-.. seealso::
-
-    `Ubuntu manpage | skopeo
-    <https://manpages.ubuntu.com/manpages/noble/man1/skopeo.1.html>`_
-
+- ``docker``: specifies the name of the image in the local registry.
 
 Create the charm
 ----------------
@@ -310,7 +300,7 @@ Verify that the ``name`` is ``expressjs-hello-world``. Ensure that ``platforms``
 includes the architecture of your host. Edit the ``platforms`` key in the
 project file if required.
 
-Let's pack the charm:
+Let's :literalref:`pack<ref_commands_pack>` the charm:
 
 .. literalinclude:: code/expressjs/task.yaml
     :language: bash
@@ -323,14 +313,9 @@ minutes to finish.
 
 Once Charmcraft has finished packing the charm, the terminal will
 respond with something similar to
-``Packed expressjs-hello-world_ubuntu-24.04-<architecture>.charm``.
+``Packed expressjs-hello-world_<architecture>.charm``.
 The file name reflects your system's architecture. After the initial
 pack, subsequent charm packings are faster.
-
-.. admonition:: For more options when packing charms
-
-    See the :literalref:`pack<ref_commands_pack>` command reference.
-
 
 Deploy the Express app
 ------------------------
@@ -370,8 +355,9 @@ app. Deploy using Juju by specifying the OCI image name with the
     :end-before: [docs:deploy-expressjs-app-end]
     :dedent: 2
 
-It will take a few minutes to deploy the Express app. You can monitor its
-progress with:
+It will take a few minutes to deploy the Express app. You can run
+:external+juju:ref:`juju status <command-juju-status>` to monitor its
+progress:
 
 .. code-block:: bash
 
@@ -379,24 +365,22 @@ progress with:
 
 It can take a couple of minutes for the app to finish the deployment.
 Once the status of the App has gone to ``active``, you can stop watching
-using :kbd:`Ctrl` + :kbd:`C`.
-
-.. tip::
-
-    To monitor your deployment, keep a ``juju status`` session active in a
-    second terminal.
-
-    See more: :external+juju:ref:`Juju | juju status <command-juju-status>`
+using :kbd:`Ctrl` + :kbd:`C`. To continue monitoring your deployment, keep
+a ``juju status`` session active in a second terminal.
 
 The Express app should now be running. We can monitor the status of
 the deployment using ``juju status``, which should be similar to the
 following output:
 
 .. terminal::
-    :input: juju status
+    :user: ubuntu
+    :host: charm-dev
+    :dir: ~/expressjs-hello-world/charm
+
+    juju status
 
     Model                  Controller      Cloud/Region        Version  SLA          Timestamp
-    expressjs-hello-world  dev-controller  microk8s/localhost  3.6.5    unsupported  12:24:51+03:00
+    expressjs-hello-world  dev-controller  k8s-cloud  3.6.5    unsupported  12:24:51+03:00
 
     App                    Version  Status  Scale  Charm                  Channel  Rev  Address        Exposed  Message
     expressjs-hello-world           active      1  expressjs-hello-world             0  10.152.183.38  no
@@ -414,7 +398,8 @@ Let's expose the app using ingress so that we can access it. Deploy the
     :dedent: 2
 
 The hostname of the app needs to be defined so that it is accessible via
-the ingress. We will also set the default route to be the root endpoint:
+the ingress. We also route all paths to the app with the ``/.*`` pattern, since a plain ``/`` only matches the root endpoint, and target
+the ``cilium`` ingress class that Canonical Kubernetes uses for its ingress:
 
 .. literalinclude:: code/expressjs/task.yaml
     :language: bash
@@ -430,17 +415,18 @@ the ingress. We will also set the default route to be the root endpoint:
 
 Monitor ``juju status`` until everything has a status of ``active``.
 
-Send a request via the ingress:
+Send a request via the ingress. The following commands reuse the
+``INGRESS_IP`` value you set during setup:
 
 .. code-block:: bash
 
-    curl -I http://expressjs-hello-world --resolve expressjs-hello-world:80:127.0.0.1
+    curl -I http://expressjs-hello-world --resolve expressjs-hello-world:80:$INGRESS_IP
 
 It should show the ``HTTP/1.1 200 OK`` status message.
 
 .. note::
 
-    The ``--resolve expressjs-hello-world:80:127.0.0.1`` option to the ``curl``
+    The ``--resolve expressjs-hello-world:80:$INGRESS_IP`` option to the ``curl``
     command is a way of resolving the hostname of the request without
     setting a DNS record.
 
@@ -478,7 +464,7 @@ top of the ``rockcraft.yaml`` file looks similar to the following:
     :emphasize-lines: 6
 
     name: expressjs-hello-world
-    # see https://documentation.ubuntu.com/rockcraft/en/latest/explanation/bases/
+    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
     # for more information about bases and using 'bare' bases for chiselled rocks
     base: bare # as an alternative, a ubuntu base can be used
     build-base: ubuntu@24.04 # build-base is required when the base is bare
@@ -553,7 +539,7 @@ Check that the response is still ``Hello, world!`` using:
 
 .. code-block:: bash
 
-    curl http://expressjs-hello-world --resolve expressjs-hello-world:80:127.0.0.1
+    curl http://expressjs-hello-world --resolve expressjs-hello-world:80:$INGRESS_IP
 
 Now let's change the greeting:
 
@@ -567,7 +553,7 @@ Wait for the app to restart, then check the response:
 
 .. code-block:: bash
 
-    curl http://expressjs-hello-world --resolve expressjs-hello-world:80:127.0.0.1
+    curl http://expressjs-hello-world --resolve expressjs-hello-world:80:$INGRESS_IP
 
 The response should now return the updated ``Hi!`` greeting.
 
@@ -612,15 +598,11 @@ Change the permissions of the file ``migrate.sh`` so that it is executable:
     :end-before: [docs:change-migrate-permissions-end]
     :dedent: 2
 
-.. tip::
-
-    You could also use different tooling for migration, for example `prisma
-    <https://www.npmjs.com/package/prisma/>`__ or
-    `knex <https://www.npmjs.com/package/knex/>`__ .
-
-    See more:
-    :ref:`Express framework extension | Regarding the migrate.sh file <express-migrate-sh>`.
-
+:ref:`Regarding the migrate.sh file <express-migrate-sh>`
+describes how to use the ``migrate.sh`` file and run CLI tools for database
+migration in production. Alternatively, use different tooling for migration,
+for example `prisma <https://www.npmjs.com/package/prisma/>`__ or
+`knex <https://www.npmjs.com/package/knex/>`__ .
 
 To connect the Express app to PostgreSQL, we will use
 the ``pg-promise`` library. The app code needs to be updated to keep track of
@@ -679,7 +661,7 @@ top of the ``rockcraft.yaml`` file looks similar to the following:
     :emphasize-lines: 6
 
     name: expressjs-hello-world
-    # see https://documentation.ubuntu.com/rockcraft/en/latest/explanation/bases/
+    # see https://ubuntu.com/containers/rockcraft/docs/latest/explanation/bases/
     # for more information about bases and using 'bare' bases for chiselled rocks
     base: bare # as an alternative, a ubuntu base can be used
     build-base: ubuntu@24.04 # build-base is required when the base is bare
@@ -747,7 +729,7 @@ Once the Express app is ``active``, send a request to the endpoint:
 
 .. code-block:: bash
 
-    curl http://expressjs-hello-world --resolve expressjs-hello-world:80:127.0.0.1
+    curl http://expressjs-hello-world --resolve expressjs-hello-world:80:$INGRESS_IP
 
 It should still return the ``Hi!`` greeting.
 
@@ -755,7 +737,7 @@ Check the local visitors:
 
 .. code-block:: bash
 
-    curl http://expressjs-hello-world/visitors --resolve expressjs-hello-world:80:127.0.0.1
+    curl http://expressjs-hello-world/visitors --resolve expressjs-hello-world:80:$INGRESS_IP
 
 This request should return ``Number of visitors 1`` after the
 previous request to the root endpoint.
@@ -763,10 +745,21 @@ This should be incremented each time the root endpoint is requested. If we
 repeat this process, the output should be as follows:
 
 .. terminal::
-    :input: curl http://expressjs-hello-world --resolve expressjs-hello-world:80:127.0.0.1
+    :user: ubuntu
+    :host: charm-dev
+    :dir: ~/expressjs-hello-world/charm
+
+    curl http://expressjs-hello-world --resolve expressjs-hello-world:80:$INGRESS_IP
 
     Hi!
-    :input: curl http://expressjs-hello-world/visitors --resolve expressjs-hello-world:80:127.0.0.1
+
+.. terminal::
+    :user: ubuntu
+    :host: charm-dev
+    :dir: ~/expressjs-hello-world/charm
+
+    curl http://expressjs-hello-world/visitors --resolve expressjs-hello-world:80:$INGRESS_IP
+
     Number of visitors 2
 
 Tear things down
@@ -807,7 +800,7 @@ development process, including:
 - Deploying the app locally
 - Packaging the app using Rockcraft
 - Building the app with Ops code using Charmcraft
-- Deplyoing the app using Juju
+- Deploying the app using Juju
 - Exposing the app using an ingress
 - Configuring the app
 - Integrating the app with a database

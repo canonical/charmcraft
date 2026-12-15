@@ -255,6 +255,7 @@ test-slow:  ##- Run slow tests
 
 .PHONY: test-coverage
 test-coverage:  ##- Generate coverage report
+	@mkdir -p results
 ifeq ($(COVERAGE_SOURCE),)
 	uv run coverage run --source $(PROJECT),tests -m pytest --junitxml=$(JUNIT_XML)
 else

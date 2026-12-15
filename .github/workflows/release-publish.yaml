@@ -5,10 +5,6 @@ on:
       # These tags should be protected, remember to enable the rule:
       # https://github.com/canonical/starbase/settings/tag_protection
       - "[0-9]+.[0-9]+.[0-9]+"
-  pull_request:
-    paths:
-      - .github/workflows/release-publish.yaml
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
@@ -18,7 +14,6 @@ permissions:
 
 jobs:
   source-wheel:
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: [self-hosted, medium, linux]
     permissions:
       contents: read
@@ -31,7 +26,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Fetch tag annotations
-        if: ${{ github.event_name != 'pull_request' }}
         run: |
           # Note: we fetch the tags here instead of using actions/checkout's "fetch-tags"
           # because of https://github.com/actions/checkout/issues/1467

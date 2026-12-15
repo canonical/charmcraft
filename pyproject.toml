@@ -459,6 +459,7 @@ exclude = [
 
 [tool.ty.src]
 exclude = [
+  "docs",  # Docs example code depends on frameworks (django, flask, ops) not installed here.
   "tests/spread",
 ]
 

@@ -12,7 +12,6 @@ jobs:
       contents: write
     uses: canonical/starflow/.github/workflows/release-docs.yaml@main
     with:
-      # TODO: set to your Read the Docs project slug.
-      rtd-project: canonical-starbase
+      rtd-project: canonical-charmcraft-staging
     secrets:
       RTD_TOKEN: ${{ secrets.RTD_TOKEN }}

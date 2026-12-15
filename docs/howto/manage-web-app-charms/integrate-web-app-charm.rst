@@ -308,13 +308,6 @@ which gives your app full access to the OpenSearch cluster.
       opensearch:
         extra-user-roles: admin
 
-Because OpenSearch is a machine charm, integrate it with your deployed 12-factor app
-through a :external+juju:ref:`cross-model relation <add-a-cross-model-relation>`:
-
-.. code-block:: bash
-
-    juju integrate <app charm> opensearch
-
 This integration creates the following environment variables you may use to
 configure your 12-factor app:
 
@@ -336,3 +329,4 @@ configure your 12-factor app:
         - ``OPENSEARCH_PASSWORD``
         - ``OPENSEARCH_VERSION``
         - ``OPENSEARCH_TLS_CA``
+        - ``OPENSEARCH_TLS_CA_FILE``

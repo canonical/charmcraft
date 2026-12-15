@@ -5,8 +5,16 @@ ignore = true
 reason = "System package"
 
 [[IgnoredVulns]]
-id = "PYSEC-2026-1805"
-reason = "Unfixable due to protobuf <6.33 pin for s390x segfault (https://github.com/protocolbuffers/protobuf/issues/24103)"
+id = "GHSA-6655-6qjp-jx7x"
+reason = "soupsieve>=3.0.2 requires Python >=3.11.5; Python 3.10 stays on 2.10"
+
+[[IgnoredVulns]]
+id = "GHSA-7g44-g9rc-x53w"
+reason = "soupsieve>=3.0.2 requires Python >=3.11.5; Python 3.10 stays on 2.10"
+
+[[IgnoredVulns]]
+id = "GHSA-mmhr-3c5m-f64f"
+reason = "soupsieve>=3.0.2 requires Python >=3.11.5; Python 3.10 stays on 2.10"
 
 [[IgnoredVulns]]
 id = "GHSA-7gcm-g887-7qv7"

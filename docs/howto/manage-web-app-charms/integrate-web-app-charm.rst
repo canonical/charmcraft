@@ -287,6 +287,12 @@ variables.
 Integrate with OpenSearch
 -------------------------
 
+.. note::
+
+    The OpenSearch relation is only available in
+    :ref:`Ubuntu 26.04 LTS charms <use-12-factor-charms>`. It isn't available
+    in Ubuntu 22.04 LTS and Ubuntu 24.04 LTS charms.
+
 To integrate your 12-factor app with `OpenSearch <https://charmhub.io/opensearch>`_,
 add the following endpoint definition to your project file and its settings to the
 :ref:`paas-config-yaml-file`. The ``extra-user-roles`` setting only accepts ``admin``,

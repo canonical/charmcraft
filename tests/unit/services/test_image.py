@@ -204,8 +204,8 @@ def test_inspect_skopeo_error(
         returncode=1,
     )
 
-    with raises_craft_error(SkopeoError, match=re.escape(error_msg)):
+    with raises_craft_error(SkopeoError, match=re.escape(error_msg)) as exc_info:
         image_service.inspect(image)
 
-    assert error_msg in str(exc_info.value)
+    assert isinstance(exc_info.value, SkopeoError)
     assert exc_info.value.stderr == stderr

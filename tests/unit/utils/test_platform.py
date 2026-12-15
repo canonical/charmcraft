@@ -13,12 +13,14 @@
 # limitations under the License.
 #
 # For further info, check https://github.com/canonical/charmcraft
+import re
 from textwrap import dedent
 from unittest.mock import patch
 
 import distro
 import pytest
 from craft_application import errors
+from craft_cli.pytest_plugin import raises_craft_error
 from hypothesis import given, strategies
 
 from charmcraft import const
@@ -156,10 +158,10 @@ def test_validate_architectures_all_success(architectures):
 )
 def test_validate_architectures_error(architectures, message, details):
     match = r"^Invalid architecture\(s\): "
-    with pytest.raises(errors.CraftValidationError, match=match) as exc_info:
+    with raises_craft_error(
+        errors.CraftValidationError, match=match, details=re.escape(details)
+    ):
         validate_architectures(architectures)
-
-    assert exc_info.value.details == details
 
 
 def test_validate_architectures_all_error():

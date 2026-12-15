@@ -18,6 +18,7 @@
 import argparse
 import datetime as dt
 import pathlib
+import re
 import textwrap
 import types
 from unittest import mock
@@ -26,6 +27,7 @@ import craft_application
 import craft_cli.pytest_plugin
 import pytest
 from craft_cli import CraftError
+from craft_cli.pytest_plugin import raises_craft_error
 from craft_store import models, publisher
 from craft_store.errors import UbuntuOneOtpRequiredError
 from craft_store.publisher import Releases
@@ -316,11 +318,13 @@ def test_fetch_libs_no_charm_libs(
 ):
     fetch_libs = FetchLibs({"app": APP_METADATA, "services": service_factory})
 
-    with pytest.raises(errors.LibraryError) as exc_info:
+    with raises_craft_error(
+        errors.LibraryError,
+        resolution=re.escape("Add a 'charm-libs' section to charmcraft.yaml."),
+    ):
         fetch_libs.run(argparse.Namespace())
 
     emitter.assert_progress(CHARMLIBS_DEPRECATION_WARNING, permanent=True)
-    assert exc_info.value.resolution == "Add a 'charm-libs' section to charmcraft.yaml."
 
 
 @pytest.mark.parametrize(
@@ -361,10 +365,8 @@ def test_fetch_libs_missing_from_store(service_factory, libs, expected):
     ).anonymous_client.fetch_libraries_metadata.return_value = []
     fetch_libs = FetchLibs({"app": APP_METADATA, "services": service_factory})
 
-    with pytest.raises(errors.CraftError) as exc_info:
+    with raises_craft_error(errors.CraftError, match=re.escape(expected)):
         fetch_libs.run(argparse.Namespace())
-
-    assert exc_info.value.args[0] == expected
 
 
 @pytest.mark.parametrize(
@@ -406,10 +408,8 @@ def test_fetch_libs_no_content(
     service_factory.store.anonymous_client.get_library.return_value = dl_lib
     fetch_libs = FetchLibs({"app": APP_METADATA, "services": service_factory})
 
-    with pytest.raises(errors.CraftError, match=expected) as exc_info:
+    with raises_craft_error(errors.CraftError, match=re.escape(expected)):
         fetch_libs.run(argparse.Namespace())
-
-    assert exc_info.value.args[0] == expected
 
 
 @pytest.mark.parametrize(
@@ -563,16 +563,14 @@ def test_promote_not_demote(
     )
     cmd = commands.PromoteCommand({"app": APP_METADATA, "services": service_factory})
 
-    with pytest.raises(
+    with raises_craft_error(
         CraftError,
         match=r"^Target channel \([a-z/]+\) must be lower risk than the source channel \([a-z/]+\)\.$",
-    ) as exc_info:
+        resolution=re.escape(
+            f"Did you mean: charmcraft promote --from-channel={to_channel} --to-channel={from_channel}"
+        ),
+    ):
         cmd.run(parsed_args)
-
-    assert (
-        exc_info.value.resolution
-        == f"Did you mean: charmcraft promote --from-channel={to_channel} --to-channel={from_channel}"
-    )
 
 
 @pytest.mark.parametrize(

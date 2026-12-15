@@ -17,12 +17,14 @@
 
 import itertools
 import json
+import re
 from unittest import mock
 
 import docker
 import docker.errors
 import docker.models.images
 import pytest
+from craft_cli.pytest_plugin import raises_craft_error
 
 from charmcraft import application, const, utils
 from charmcraft.errors import SkopeoError
@@ -202,8 +204,8 @@ def test_inspect_skopeo_error(
         returncode=1,
     )
 
-    with pytest.raises(SkopeoError) as exc_info:
+    with raises_craft_error(SkopeoError, match=re.escape(error_msg)) as exc_info:
         image_service.inspect(image)
 
-    assert error_msg in str(exc_info.value)
+    assert isinstance(exc_info.value, SkopeoError)
     assert exc_info.value.stderr == stderr

@@ -99,6 +99,8 @@ option:
       - List current charm revisions and their status.
 
 
+.. _login-remote-environments:
+
 Log in with exported credentials
 --------------------------------
 

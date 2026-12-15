@@ -1,0 +1,15 @@
+type: charm
+name: subordinate-and-unitless
+summary: A charm that is both subordinate and unitless
+description: |
+  A subordinate charm runs next to the units of a principal charm, but a unitless
+  charm has no units.
+base: ubuntu@24.04
+platforms:
+  amd64:
+parts:
+  charm:
+    plugin: dump
+    source: .
+subordinate: true
+unitless: true

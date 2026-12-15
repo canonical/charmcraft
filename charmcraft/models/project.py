@@ -824,6 +824,13 @@ class CharmProject(CharmcraftProject):
             )
         return self
 
+    @pydantic.model_validator(mode="after")
+    def _validate_subordinate_not_unitless(self) -> Self:
+        # A subordinate attaches to a principal's units, and unitless charms have none.
+        if self.subordinate and self.unitless:
+            raise ValueError("'subordinate' and 'unitless' cannot both be true")
+        return self
+
 
 def _check_base_is_legacy(base: charmcraft.BaseDict) -> bool:
     """Check that the given base is a legacy base, usable with 'bases'."""

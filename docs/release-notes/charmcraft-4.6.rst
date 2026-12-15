@@ -125,6 +125,8 @@ The following issues have been resolved in Charmcraft 4.6.
   Packing a charm with an empty ``metadata.yaml`` reports an unhelpful validation error
 - `#2991 <https://github.com/canonical/charmcraft/issues/2991>`__
   Errors from skopeo don't include skopeo's error output
+- `#3043 <https://github.com/canonical/charmcraft/issues/3043>`__
+  Charmcraft accepts a charm that is both subordinate and unitless
 
 
 Known issues

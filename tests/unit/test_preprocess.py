@@ -16,9 +16,11 @@
 """Tests for project pre-processing functions."""
 
 import pathlib
+import re
 import textwrap
 
 import pytest
+from craft_cli.pytest_plugin import raises_craft_error
 
 from charmcraft import const, errors, preprocess
 
@@ -98,6 +100,16 @@ def test_add_metadata_success(fs, yaml_data, metadata_yaml, expected):
                 "description": "A charm for testing!",
             },
             "",
+            "Empty file: 'metadata.yaml'",
+        ),
+        (
+            {"name": "test-charm"},
+            "# Only a comment",
+            "Empty file: 'metadata.yaml'",
+        ),
+        (
+            {"name": "test-charm"},
+            "- not\n- a\n- mapping",
             "Invalid file: 'metadata.yaml'",
         ),
         (
@@ -119,10 +131,8 @@ def test_add_metadata_success(fs, yaml_data, metadata_yaml, expected):
 def test_extra_yaml_transform_failure(fs, yaml_data, metadata_yaml, message):
     fs.create_file("metadata.yaml", contents=metadata_yaml)
 
-    with pytest.raises(errors.CraftError) as exc_info:
+    with raises_craft_error(errors.CraftError, match=re.escape(message)):
         preprocess.add_metadata(pathlib.Path("/"), yaml_data)
-
-    assert exc_info.value.args[0] == message
 
 
 @pytest.mark.parametrize(

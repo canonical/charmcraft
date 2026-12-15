@@ -18,6 +18,7 @@
 import itertools
 import json
 import pathlib
+import re
 import textwrap
 from textwrap import dedent
 from typing import Any
@@ -31,6 +32,7 @@ from craft_application import util
 from craft_application.errors import CraftValidationError
 from craft_application.util import safe_yaml_load
 from craft_cli import CraftError
+from craft_cli.pytest_plugin import raises_craft_error
 from craft_providers import bases
 from hypothesis import strategies
 
@@ -917,10 +919,8 @@ def test_read_charm_from_yaml_file_self_contained_success(tmp_path, filename: st
 def test_read_charm_from_yaml_file_error(filename, errors):
     file_path = pathlib.Path(__file__).parent / "invalid_charms_yaml" / filename
 
-    with pytest.raises(CraftValidationError) as exc:
+    with raises_craft_error(CraftValidationError, match=re.escape(errors)):
         _ = project.CharmcraftProject.from_yaml_file(file_path)
-
-    assert exc.value.args[0] == errors
 
 
 @pytest.mark.parametrize(
@@ -939,3 +939,49 @@ def test_read_charm_from_yaml_file_error(filename, errors):
 )
 def test_check_legacy_bases(base, expected):
     assert project._check_base_is_legacy(base) == expected
+
+
+@pytest.mark.parametrize("unitless", [True, False])
+def test_unitless_warns_experimental(
+    emitter: craft_cli.pytest_plugin.RecordingEmitter,
+    unitless: bool,
+):
+    project.CharmcraftProject.unmarshal(
+        {
+            "type": "charm",
+            "name": "test-charm",
+            "summary": "A test charm",
+            "description": "A test charm",
+            "base": "ubuntu@24.04",
+            "platforms": {"amd64": None},
+            "parts": {"include": {"plugin": "dump", "source": "."}},
+            "unitless": unitless,
+        }
+    )
+
+    emitter.assert_warning(
+        "The 'unitless' field is experimental and is subject to change.",
+    )
+
+
+def test_unitless_no_warning_in_managed_mode(
+    monkeypatch: pytest.MonkeyPatch,
+    emitter: craft_cli.pytest_plugin.RecordingEmitter,
+):
+    monkeypatch.setenv("CRAFT_MANAGED_MODE", "1")
+    project.CharmcraftProject.unmarshal(
+        {
+            "type": "charm",
+            "name": "test-charm",
+            "summary": "A test charm",
+            "description": "A test charm",
+            "base": "ubuntu@24.04",
+            "platforms": {"amd64": None},
+            "parts": {"include": {"plugin": "dump", "source": "."}},
+            "unitless": True,
+        }
+    )
+
+    emitter.assert_no_warning(
+        "The 'unitless' field is experimental and is subject to change.",
+    )

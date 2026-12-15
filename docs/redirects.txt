@@ -1,13 +1,15 @@
 # Client-side page redirects. Each mapping takes the format:
 #     "<old path>" "<current path>"
 # Paths must be represented as source files relative to the root of the `docs` dir.
-# The old path must be a file that _doesn't exist_ in the source. The current path
-# must be a file that _does exist_ in the source.
+# The old path must be a file that doesn't exist in the source. The current path must be
+# a file that does exist in the source. Redirecting to a specific section is not
+# supported.
 
-"howto/set-up-charmcraft.rst" "howto/manage-charmcraft.rst"
-"howto/install-charmcraft.rst" "howto/manage-charmcraft.rst"
+"howto/manage-charmcraft.rst" "howto/set-up-charmcraft.rst"
+"howto/install-charmcraft.rst" "howto/set-up-charmcraft.rst"
 "howto/manage-icons.rst" "howto/add-an-icon.rst"
 "howto/manage-parts.rst" "reference/parts/index.rst"
+"howto/manage-the-current-charmhub-user.rst" "howto/log-in-to-charmhub.rst"
 "tutorial/write-your-first-kubernetes-charm-for-a-django-app.rst" "tutorial/kubernetes-charm-django.rst"
 "tutorial/write-your-first-kubernetes-charm-for-a-flask-app.rst" "tutorial/kubernetes-charm-flask.rst"
 "tutorial/flask.rst" "tutorial/kubernetes-charm-flask.rst"

@@ -18,11 +18,13 @@
 
 import base64
 import platform
+import re
 from unittest.mock import MagicMock, call, patch
 
 import craft_store
 import pytest
 from craft_cli import CraftError
+from craft_cli.pytest_plugin import raises_craft_error
 from craft_store import attenuations
 from craft_store.endpoints import Package
 from craft_store.errors import (
@@ -149,11 +151,12 @@ def test_relogin_on_401_alternate_auth(monkeypatch):
     monkeypatch.setenv(const.ALTERNATE_AUTH_ENV_VAR, "credentials")
     api = _FakeAPI([StoreServerError(FakeResponse("auth", 401)), None])
 
-    with pytest.raises(CraftError) as cm:
+    with raises_craft_error(
+        match=re.escape(
+            "Provided credentials are no longer valid for Charmhub. Regenerate them and try again."
+        )
+    ):
         api.method()
-    assert str(cm.value) == (
-        "Provided credentials are no longer valid for Charmhub. Regenerate them and try again."
-    )
     assert api.login_called is False
     assert api.logout_called is False
 
@@ -162,9 +165,10 @@ def test_relogin_on_401_disable_auto_login():
     """Don't try to re-login after receiving 401 NOT AUTHORIZED from server."""
     api = _FakeAPI([StoreServerError(FakeResponse("auth", 401)), None])
 
-    with pytest.raises(CraftError) as cm:
+    with raises_craft_error(
+        match=re.escape("Existing credentials are no longer valid for Charmhub.")
+    ):
         api.method_no_login()
-    assert str(cm.value) == "Existing credentials are no longer valid for Charmhub."
     assert api.login_called is False
     assert api.logout_called is False
 
@@ -174,11 +178,12 @@ def test_relogin_on_401_alternate_auth_disable_auto_login(monkeypatch):
     monkeypatch.setenv(const.ALTERNATE_AUTH_ENV_VAR, "credentials")
     api = _FakeAPI([StoreServerError(FakeResponse("auth", 401)), None])
 
-    with pytest.raises(CraftError) as cm:
+    with raises_craft_error(
+        match=re.escape(
+            "Provided credentials are no longer valid for Charmhub. Regenerate them and try again."
+        )
+    ):
         api.method_no_login()
-    assert str(cm.value) == (
-        "Provided credentials are no longer valid for Charmhub. Regenerate them and try again."
-    )
     assert api.login_called is False
     assert api.logout_called is False
 
@@ -186,13 +191,12 @@ def test_relogin_on_401_alternate_auth_disable_auto_login(monkeypatch):
 def test_non_401_raises():
     api = _FakeAPI([StoreServerError(FakeResponse("where are you?", 404))])
 
-    with pytest.raises(CraftError) as error:
+    with raises_craft_error(
+        match=re.escape(
+            "Issue encountered while processing your request: [404] where are you?."
+        )
+    ):
         api.method()
-
-    assert (
-        str(error.value)
-        == "Issue encountered while processing your request: [404] where are you?."
-    )
 
     assert api.login_called is False
     assert api.logout_called is False
@@ -301,10 +305,10 @@ def test_no_keyring(charmhub_config):
         "craft_store.Auth.__init__",
         side_effect=craft_store.errors.NoKeyringError(),
     ):
-        with pytest.raises(CraftError) as error:
+        with raises_craft_error(
+            match=re.escape("No keyring found to store or retrieve credentials from.")
+        ):
             Store(charmhub_config)
-
-    assert str(error.value) == "No keyring found to store or retrieve credentials from."
 
 
 def test_login(client_mock, charmhub_config):
@@ -337,15 +341,15 @@ def test_login_having_credentials(client_mock, charmhub_config):
     client_mock.login.side_effect = original_exception
 
     store = Store(charmhub_config)
-    with pytest.raises(CraftError) as cm:
+    with raises_craft_error(
+        match=re.escape(
+            "Cannot login because credentials were found in your system (which may be "
+            "no longer valid, though)."
+        ),
+        resolution=re.escape("Please logout first, then login again."),
+    ) as cm:
         store.login()
-    error = cm.value
-    assert str(error) == (
-        "Cannot login because credentials were found in your system (which may be "
-        "no longer valid, though)."
-    )
-    assert error.resolution == "Please logout first, then login again."
-    assert error.__cause__ is original_exception
+    assert cm.value.__cause__ is original_exception
 
 
 def test_login_attenuating_ttl(client_mock, charmhub_config):
@@ -865,9 +869,12 @@ def test_upload_polls_status_timeout(client_mock, emitter, charmhub_config):
     fake_statuses = {test_status_ok: test_status_resolution}
     with patch.dict("charmcraft.store.store.UPLOAD_ENDING_STATUSES", fake_statuses):
         with patch("charmcraft.store.store.POLL_DELAYS", [0.1] * 2):
-            with pytest.raises(CraftError) as cm:
+            with raises_craft_error(
+                match=re.escape(
+                    "Timeout polling Charmhub for upload status (after 0.2s)."
+                )
+            ):
                 store._upload("/test/endpoint/", "some-filepath")
-    assert str(cm.value) == "Timeout polling Charmhub for upload status (after 0.2s)."
 
 
 def test_upload_error(client_mock, charmhub_config):

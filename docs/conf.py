@@ -14,12 +14,14 @@ import charmcraft
 # Configuration for the Sphinx documentation builder.
 # All configuration specific to your project should be done in this file.
 #
+# If you're new to Sphinx and don't want any advanced or custom features,
+# just go through the items marked 'TODO'.
+#
 # A complete list of built-in Sphinx configuration values:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 #
-# Our starter pack uses the custom Canonical Sphinx extension
-# to keep all documentation based on it consistent and on brand:
-# https://github.com/canonical/canonical-sphinx
+# The Sphinx Stack uses the Ulwazi theme:
+# https://github.com/canonical/ulwazi
 
 
 #######################
@@ -28,14 +30,19 @@ import charmcraft
 
 # Project name
 project = "Charmcraft"
+
+# Author name; used in the default copyright statement in the page footer
 author = "Canonical"
 
 # Version string in sidebar
 major, minor, *_ = charmcraft.__version__.split(".")
 release = "dev" if os.environ.get("READTHEDOCS_VERSION") == "latest" else f"{major}.{minor}"
 
-# Copyright string; shown at the bottom of the page
+# The year in the copyright statement
 copyright = f"2023-{datetime.date.today().year}"
+
+# String appended to the title of individual HTML pages
+html_title = project
 
 # Documentation website URL
 ogp_site_url = "https://canonical.com/juju/docs/charmcraft"
@@ -49,48 +56,38 @@ ogp_site_name = project
 ogp_image = "https://assets.ubuntu.com/v1/cc828679-docs_illustration.svg"
 
 # Product favicon; shown in bookmarks, browser tabs, etc.
-# html_favicon = '_static/favicon.png'
+# TODO: To customise the favicon, uncomment and update the next line.
+# html_favicon = "_static/favicon.png"
 
-# Dictionary of values to pass into the Sphinx context for all pages:
-# https://www.sphinx-doc.org/en/master/usage/configuration.html#confval-html_context
+# The Theme for the HTML output
+html_theme = "ulwazi"
+
+# Dictionary of values to pass into every page's template.
 html_context = {
-    # Product page URL; can be different from product docs URL
-    "product_page": "juju.is",
-    # Product tag image; the orange part of your logo, shown in the page header
-    "product_tag": "_static/assets/juju-logo-no-text.png",
+    # Community links for the 'Resources' dropdown menu.
+    # TODO: Add community links; empty values hide individual links.
     "discourse": "https://discourse.charmhub.io",
-    # Your Mattermost channel URL
-    # "mattermost": "https://chat.canonical.com/canonical/channels/documentation",
+    "mattermost": "",
     # Your Matrix channel URL
     "matrix": "https://matrix.to/#/#charmhub-charmcraft:ubuntu.com",
     # Your documentation GitHub repository URL
     "github_url": "https://github.com/canonical/charmcraft",
-    "github_issues": "https://github.com/canonical/charmcraft/issues",
-    # Docs branch in the repo; used in links for viewing the source files
-    # 'repo_default_branch': 'main',
-    # Docs location in the repo; used in links for viewing the source files
-    # "repo_folder": "/docs/",
-    # List contributors on individual pages
-    "display_contributors": False,
-    # Required for feedback button
-    'github_issues': 'enabled',
-    # Passes the top-level 'author' value to the theme
+    # Feedback and edit/view links require a valid `github_url`.
+    "feedback": True,
+    # Brand configuration for the leftmost entry in the banner
+    "logo_title": "Canonical",
+    "logo_link_URL": "https://canonical.com",
+    "logo_img_URL": "https://assets.ubuntu.com/v1/82818827-CoF_white.svg",
+    # License information to be rendered in the footer
     "author": author,
-    # Documentation license information
     "license": {
         "name": "Apache-2.0",
         "url": "https://github.com/canonical/charmcraft/blob/main/LICENSE",
     },
 }
 
-#html_extra_path = []
-
-# Enable the edit button on pages
-# html_theme_options = {
-#   'source_edit_link': "https://github.com/canonical/charmcraft",
-# }
-
-# Project slug; see https://meta.discourse.org/t/what-is-category-slug/87897
+# The project slug passed to the sphinx-notfound-page extension
+# TODO: Set this to the project's RTD slug
 slug = "juju/docs/charmcraft"
 
 
@@ -99,7 +96,7 @@ slug = "juju/docs/charmcraft"
 #########################
 
 # Use RTD canonical URL to ensure duplicate pages have a specific canonical URL
-html_baseurl = f"{ogp_site_url}/{release}/"
+html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "/")
 
 # sphinx-sitemap uses html_baseurl to generate the full URL for each page:
 sitemap_url_scheme = "{link}"
@@ -120,31 +117,46 @@ sitemap_excludes = [
 ################################
 
 html_static_path = ["_static"]
-templates_path = ["_templates"]
 
 
 #############
 # Redirects #
 #############
 
+# Add redirects to the 'redirects.txt' file
+# https://sphinxext-rediraffe.readthedocs.io/en/latest/
+
+# To set up redirects in the Read the Docs project dashboard:
+# https://docs.readthedocs.io/en/stable/guides/redirects.html
+
 rediraffe_redirects = "redirects.txt"
 
 # Strips '/index.html' from destination URLs when building with 'dirhtml'
 rediraffe_dir_only = True
-
 
 ############################
 # sphinx-llm configuration #
 ############################
 
 # This description is included in llms.txt to provide some initial context for your
-# product docs.
+# product docs. Prefer reusing the first sentence of your home page (docs/index.rst)
+# here, so the description stays in sync with the home page.
+# If your home page does not have a sentence that works as a description yet, you can
+# write one in the form "This is the documentation for <product name>, <summary>".
+# Do not maintain a second, hand-authored description alongside the home page:
+# it will drift from the home page over time.
 llms_txt_description = textwrap.dedent(
     """\
     This is the documentation for Charmcraft, the CLI tool for initialising,
     packaging, and publishing charms, the software operators used by Juju.
     """
 )
+
+# Generate an 'llms-full.txt' file containing all of the documentation content
+llms_txt_full_build = True
+
+# Suppress warnings from upstream markdown builder
+llms_txt_suppress_unknown_node_warnings = True
 
 # The base URL for references built by sphinx-markdown-builder.
 if os.environ.get("READTHEDOCS"):
@@ -155,7 +167,7 @@ if os.environ.get("READTHEDOCS"):
 # Link checker exceptions #
 ###########################
 
-# A regex list of URLs that are ignored by 'make linkcheck'
+# Whole sites and individuals URLs to ignore
 linkcheck_anchors_ignore = [
     "#",
     ":",
@@ -168,6 +180,7 @@ linkcheck_ignore = [
     r"^https://([\w-]*\.)?npmjs.org",
     r"^https://rsync.samba.org",
     r"^https://ubuntu.com",
+    r"^https://gitlab.gnome.org",
     "http://django-hello-world",
     "http://www.inkscape.org",
     "https://matrix.to",
@@ -176,6 +189,8 @@ linkcheck_ignore = [
     # 2026-06-03: Ignore Canonical sites until filtering is resolved
     "https://snapcraft.io",
     "https://juju.is",
+    # 2026-12-15: Intermittent failures from manpages.ubuntu.com
+    r"^https://manpages.ubuntu.com",
 ]
 
 # Give linkcheck multiple tries on failure
@@ -191,41 +206,31 @@ linkcheck_report_timeouts_as_broken = False
 
 # Custom Sphinx extensions; see
 # https://www.sphinx-doc.org/en/master/usage/extensions/index.html
-# NOTE: The canonical_sphinx extension is required for the starter pack.
 extensions = [
-    "canonical_sphinx",
-    "notfound.extension",
+    "ulwazi",
     "sphinx_design",
-    # "sphinx_tabs.tabs",
-    # "sphinxcontrib.jquery"
+    "sphinx_rerediraffe",
     "sphinxext.opengraph",
-    # "sphinx_config_options",
-    # "sphinx_contributor_listing",
-    # "sphinx_filtered_toctree",
     "sphinx_llm.txt",
     "sphinx_related_links",
     "sphinx_roles",
     "sphinx_terminal",
-    # "sphinx_ubuntu_images",
-    # "sphinx_youtube_links",
-    # "sphinxcontrib.cairosvgconverter",
-    # "sphinx_last_updated_by_git",
     "sphinx.ext.intersphinx",
     "sphinx_sitemap",
     # Custom Craft extensions
     "pydantic_kitbash",
-    "sphinx_rerediraffe",
     "sphinx_structured_toc",
+    "sphinx_substitution_extensions",
     "sphinx.ext.autodoc",
     "sphinx.ext.doctest",
     "sphinx.ext.viewcode",
-    "sphinx_substitution_extensions",
 ]
 
 # Excludes files or directories from processing
 exclude_patterns = [
     "README.md",  # Docs README
     "reuse",
+    "_dev",
     "common/craft-parts/explanation/lifecycle.rst",
     "common/craft-parts/explanation/overlay_parameters.rst",
     "common/craft-parts/explanation/overlays.rst",
@@ -330,14 +335,22 @@ intersphinx_mapping = {
     "rockcraft": ("https://ubuntu.com/containers/rockcraft/docs/stable", None),
     "12-factor": ("https://canonical.com/juju/docs/12-factor/latest", None),
     "charmlibs": ("https://canonical.com/juju/docs/charmlibs", None),
-    "multipass": ("https://documentation.ubuntu.com/multipass/latest", None),
+    "multipass": ("https://canonical.com/multipass/docs/latest", None),
     "gateway-api-integrator-charm": ("https://canonical.com/juju/docs/gateway-api-integrator-charm/latest/", None),
     "launchpad": ("https://ubuntu.com/docs/launchpad", None),
+    "concierge": ("https://canonical.com/juju/docs/concierge", None),
+    "snap": ("https://snapcraft.io/docs", None),
 }
 
 # Block Intersphinx from looking up external sources with internal references. In other
 # words, only :external+<project>... will search in other projects.
 intersphinx_disabled_reftypes = ["std:*"]
+
+# Exclude externally included docs from git-last-updated checks.
+git_exclude_patterns = [
+    "common/craft-parts/**",
+    "common/craft-application/**",
+]
 
 
 ##############################
@@ -371,6 +384,7 @@ def link_common_docs(library_name: str) -> None:
 
     docs_module_name = f"{library_name.replace('-', '_')}_docs"
     docs_module = importlib.import_module(docs_module_name)
+    assert docs_module.__file__ is not None
     docs_path = pathlib.Path(docs_module.__file__).parent / library_name
 
     if common_lib_path.is_symlink() and common_lib_path.readlink() == docs_path:

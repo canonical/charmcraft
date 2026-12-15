@@ -5,17 +5,22 @@ on:
       # These tags should be protected, remember to enable the rule:
       # https://github.com/canonical/starbase/settings/tag_protection
       - "[0-9]+.[0-9]+.[0-9]+"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
 
 jobs:
   source-wheel:
-    runs-on: [self-hosted]
+    runs-on: [self-hosted, medium, linux]
     permissions:
       contents: read
     steps:
       - name: Install uv
         run: |
           sudo snap install --classic astral-uv
-          sudo apt --yes install python3-venv
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,12 +33,10 @@ jobs:
           git describe --dirty --long --match '[0-9]*.[0-9]*.[0-9]*' --exclude '*[^0-9.]*'
       - name: Build packages
         run: |
-          uv venv --no-managed-python
-          uv pip install build twine
-          uv run -m build
-          uv run twine check dist/*
+          uv build
+          uvx twine check dist/*
       - name: Upload pypi packages artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pypi-packages
           path: dist/
@@ -42,32 +45,36 @@ jobs:
   # originating from starbase unless explicitly required for a specific app.
   pypi:
     needs: ["source-wheel"]
-    runs-on: [self-hosted, amd64]
+    runs-on: [self-hosted, amd64, medium, linux]
     permissions:
       # IMPORTANT: this permission is mandatory for trusted publishing
       id-token: write
     steps:
       - name: Get packages
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pypi-packages
           path: dist/
       - name: Publish to pypi
+        # Only actually push to pypi when we're on a tag.
+        if: ${{ startsWith(github.ref, 'refs/tags/') }}
         # Note: this action uses PyPI's support for Trusted Publishers
         # It needs a configuration on the PyPI project - see:
         # https://docs.pypi.org/trusted-publishers/adding-a-publisher/#github-actions
-        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
   github-release:
     needs: ["source-wheel"]
-    runs-on: [self-hosted]
+    runs-on: [self-hosted, medium, linux]
     permissions:
       contents: write
     steps:
       - name: Get pypi artifacts
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pypi-packages
       - name: Release
+        # Only actually publish the Github release when we're on a tag.
+        if: ${{ startsWith(github.ref, 'refs/tags/') }}
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

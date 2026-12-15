@@ -1,0 +1,26 @@
+summary: pack a unitless charm using charmcraft.yaml only
+
+prepare: |
+  tests.pkgs install unzip
+
+restore: |
+  pushd charm
+  charmcraft clean
+  popd
+
+  rm -rf charm
+
+execute: |
+  cd charm
+  charmcraft pack --verbose
+  test -f unitless_*.charm
+  unzip -l unitless_*.charm | MATCH "metadata.yaml"
+  unzip -l unitless_*.charm | MATCH "manifest.yaml"
+  unzip -l unitless_*.charm | MATCH "config.yaml"
+  unzip -l unitless_*.charm | MATCH "scriptlets/hook.star"
+  unzip -l unitless_*.charm | MATCH "scriptlets/status.star"
+  unzip -p unitless_*.charm metadata.yaml | MATCH "unitless: true"
+  unzip -p unitless_*.charm metadata.yaml | MATCH "virtual-charm >= 1.0"
+  unzip -p unitless_*.charm metadata.yaml | MATCH "name: unitless"
+  unzip -p unitless_*.charm config.yaml | MATCH "token:"
+  test ! -d build

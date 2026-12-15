@@ -30,6 +30,7 @@ import pytest
 import pytest_check
 import yaml
 from craft_application.errors import InitError
+from craft_cli.pytest_plugin import raises_craft_error
 
 import charmcraft
 import charmcraft.application
@@ -49,6 +50,7 @@ BASIC_INIT_FILES = frozenset(
         "LICENSE",
         "pyproject.toml",
         "README.md",
+        "SECURITY.md",
         "src",
         "src/charm.py",
         "tests",
@@ -58,6 +60,20 @@ BASIC_INIT_FILES = frozenset(
         "tests/unit",
         "tests/unit/test_charm.py",
         "tox.ini",
+    )
+)
+GITHUB_CI_FILES = frozenset(
+    pathlib.Path(p)
+    for p in (
+        ".github",
+        ".github/dependabot.yaml",
+        ".github/workflows",
+        ".github/workflows/ci.yaml",
+        ".github/workflows/dependency-review.yaml",
+        ".github/workflows/integration.yaml",
+        ".github/workflows/publish.yaml",
+        ".github/workflows/security.yaml",
+        ".github/workflows/zizmor.yaml",
     )
 )
 UNKNOWN_AUTHOR_REGEX = re.compile(
@@ -83,6 +99,7 @@ V2_PROJECT_DEPENDENCIES = {
 }
 ALL_PROFILES = [
     *FRAMEWORK_PROFILES,
+    "github-ci",
     "kubernetes",
     "machine",
     "test-kubernetes",
@@ -294,18 +311,17 @@ def test_spring_boot_24_profile_requires_experimental_flag(
 
 
 def test_unavailable_base_variant(new_path, init_command):
-    with pytest.raises(
+    with raises_craft_error(
         InitError,
         match="Base variant 'ubuntu@25.04' is not available",
-    ) as exc_info:
+        resolution=re.escape(
+            "Choose a different base for this profile.\n"
+            "Available bases are: 'ubuntu@24.04' and 'ubuntu@26.04'"
+        ),
+    ):
         init_command.run(
             create_namespace(profile="flask-framework", base="ubuntu@25.04")
         )
-
-    assert exc_info.value.resolution == (
-        "Choose a different base for this profile.\n"
-        "Available bases are: 'ubuntu@24.04' and 'ubuntu@26.04'"
-    )
 
 
 def test_base_selection_not_available(new_path, init_command):
@@ -361,6 +377,19 @@ def test_force(new_path, init_command):
     # Check that init did not overwrite files
     with tmp_file.open("r") as f:
         assert f.read() == "This is a nonsense readme"
+
+
+@pytest.mark.parametrize("profile", ["machine", "kubernetes"])
+def test_github_ci_profile_adds_to_existing_charm(
+    new_path, init_command, emitter, profile: str
+):
+    init_command.run(create_namespace(profile=profile))
+    files_before = {p.relative_to(new_path) for p in new_path.rglob("*")}
+
+    init_command.run(create_namespace(profile="github-ci"))
+
+    files_after = {p.relative_to(new_path) for p in new_path.rglob("*")}
+    assert files_after - files_before == GITHUB_CI_FILES
 
 
 def test_nonoverlapping_file_does_not_require_force(new_path, init_command):

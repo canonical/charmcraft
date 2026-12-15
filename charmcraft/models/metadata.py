@@ -65,6 +65,7 @@ class CharmMetadata(models.BaseMetadata):
     storage: dict[str, Any] | None = None
     subordinate: bool | None = None
     terms: list[pydantic.StrictStr] | None = None
+    unitless: bool | None = None
     website: pydantic.AnyHttpUrl | list[pydantic.AnyHttpUrl] | None = None
 
     @classmethod

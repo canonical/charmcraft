@@ -86,7 +86,6 @@ The following issues have been resolved in Charmcraft 4.6.
 - LXD instance launches that fail with a ``forkstart`` error are now retried, up
   to 3 attempts, and launches that fail on a transient remote image download or
   Ubuntu Pro subscription attachment are retried as well
-- Operations on the overlay no longer discard generated certificate data
 - A failed snap store query now waits for ``snapd`` to be ready before retrying,
   reducing transient failures when installing build snaps
 

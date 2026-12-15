@@ -333,6 +333,7 @@ intersphinx_mapping = {
     "multipass": ("https://canonical.com/multipass/docs/latest", None),
     "gateway-api-integrator-charm": ("https://canonical.com/juju/docs/gateway-api-integrator-charm/latest/", None),
     "launchpad": ("https://ubuntu.com/docs/launchpad", None),
+    "concierge": ("https://canonical.com/juju/docs/concierge", None),
     "snap": ("https://snapcraft.io/docs", None),
 }
 

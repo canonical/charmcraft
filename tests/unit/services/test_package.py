@@ -263,6 +263,26 @@ def test_get_actions_yaml_prefers_project_file(
     assert package_service.get_actions_yaml() == expected
 
 
+def test_get_actions_yaml_uses_project_file_when_model_is_none(
+    monkeypatch: pytest.MonkeyPatch,
+    package_service,
+    service_factory: craft_application.ServiceFactory,
+):
+    """A project-local actions.yaml is returned even if the model has no actions."""
+    project = cast(
+        models.BasesCharm | models.PlatformCharm,
+        service_factory.get("project").get(),
+    )
+    project.actions = None
+    monkeypatch.setattr(service_factory.get("project"), "get", lambda: project)
+
+    project_dir = service_factory.get("project").resolve_project_file_path().parent
+    expected = "pause\n"
+    (project_dir / const.JUJU_ACTIONS_FILENAME).write_text(expected)
+
+    assert package_service.get_actions_yaml() == expected
+
+
 def test_get_actions_yaml_skips_reactive_generated(
     emitter: craft_cli.pytest_plugin.RecordingEmitter,
     package_service,

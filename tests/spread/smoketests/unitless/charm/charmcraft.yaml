@@ -1,0 +1,24 @@
+type: charm
+name: unitless
+summary: Unitless charm
+description: Example of a unitless charm used for integration tests
+unitless: true
+assumes:
+  - virtual-charm >= 1.0
+  - virtual-charm < 2.0
+base: ubuntu@24.04
+platforms:
+  amd64:
+  arm64:
+parts:
+  include:
+    plugin: dump
+    source: .
+    prime:
+      - scriptlets
+config:
+  options:
+    token:
+      type: string
+      description: A token config option
+      default: "default"

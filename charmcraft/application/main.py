@@ -151,7 +151,7 @@ class Charmcraft(craft_application.Application):
                 # The project service may have been cached during plugin loading
                 # with the wrong project_dir (CWD instead of the -p argument).
                 # Evict it so it gets re-created with the correct project_dir.
-                self.services._services.pop("project", None)
+                self.services._services.pop("project", None)  # noqa: SLF001 - evicting the cached service requires direct access.
         return super()._run_inner()
 
 
@@ -168,7 +168,7 @@ def create_app() -> Charmcraft:
 def get_app_info() -> tuple[craft_cli.Dispatcher, dict[str, Any]]:
     """Retrieve application info. Used by craft-cli's completion module."""
     app = create_app()
-    dispatcher = app._create_dispatcher()
+    dispatcher = app._create_dispatcher()  # noqa: SLF001 - craft-cli's completion module needs the dispatcher.
 
     return dispatcher, app.app_config
 

@@ -55,15 +55,6 @@ to charm builds:
   Daily ones.
 
 
-Unitless charms
-~~~~~~~~~~~~~~~
-
-(EXPERIMENTAL) A charm can now be declared unitless with a boolean
-``unitless: true`` field in ``charmcraft.yaml``, enabling the packing of charms
-from a single ``charmcraft.yaml`` file without a manual ``metadata.yaml`` file.
-This feature is experimental and subject to change.
-
-
 Minor features
 --------------
 

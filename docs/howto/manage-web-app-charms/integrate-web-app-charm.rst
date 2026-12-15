@@ -320,7 +320,7 @@ Deploy your app and OpenSearch, then integrate them:
 
     juju integrate <app charm> opensearch
 
-This integration creates the following environment variables you may use to
+This relation creates the following environment variables you may use to
 configure your 12-factor app:
 
 .. tab-set::

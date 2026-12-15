@@ -31,7 +31,7 @@ First steps
 
     .. slice:: Installation
 
-        :doc:`Install Charmcraft <howto/manage-charmcraft>`
+        :doc:`howto/set-up-charmcraft`
 
     .. slice:: Crafting language
 
@@ -147,7 +147,7 @@ Publication
 
     .. slice:: Accounts
 
-        :doc:`howto/manage-the-current-charmhub-user`
+        :doc:`howto/log-in-to-charmhub`
 
     .. slice:: Registration and releases
 

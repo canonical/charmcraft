@@ -4,6 +4,10 @@ on:
     - cron: "0 9 * * 1" # Run every Monday at 09:00 UTC
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
   pull-requests: write
@@ -12,4 +16,6 @@ jobs:
   check-update:
     # Pinned to @main to get the latest logic, but the content version is controlled by .github/.copilot-collections.yaml
     uses: canonical/copilot-collections/.github/workflows/auto_update_collections.yaml@main
+    with:
+      branch_name: work/bot/auto-copilot-collections
     secrets: inherit

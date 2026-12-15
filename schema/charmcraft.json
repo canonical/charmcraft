@@ -503,6 +503,22 @@
 					],
 					"title": "Terms"
 				},
+				"unitless": {
+					"anyOf": [
+						{
+							"type": "boolean"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"default": null,
+					"description": "(EXPERIMENTAL) Optional boolean to declare the charm unitless.",
+					"examples": [
+						true
+					],
+					"title": "Unitless"
+				},
 				"links": {
 					"anyOf": [
 						{
@@ -1390,6 +1406,22 @@
 						"Tag your cat pictures with #caturday"
 					],
 					"title": "Terms"
+				},
+				"unitless": {
+					"anyOf": [
+						{
+							"type": "boolean"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"default": null,
+					"description": "(EXPERIMENTAL) Optional boolean to declare the charm unitless.",
+					"examples": [
+						true
+					],
+					"title": "Unitless"
 				},
 				"links": {
 					"anyOf": [

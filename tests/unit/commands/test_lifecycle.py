@@ -121,8 +121,7 @@ def test_pack_update_charm_libs_no_update(
 
     pack._update_charm_libs()
 
-    with pytest.raises(AssertionError):
-        emitter.assert_debug(repr(store_lib))
+    emitter.assert_no_debug(repr(store_lib))
 
     assert path.read_text() != "Lib contents"
 
@@ -145,8 +144,7 @@ def test_pack_update_charm_libs_needs_update(
 
     pack._update_charm_libs()
 
-    with pytest.raises(AssertionError):
-        emitter.assert_debug(repr(store_lib))
+    emitter.assert_no_debug(repr(store_lib))
 
     assert path.read_text() != "Lib contents"
 

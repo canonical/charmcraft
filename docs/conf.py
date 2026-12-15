@@ -99,7 +99,7 @@ slug = "juju/docs/charmcraft"
 #########################
 
 # Use RTD canonical URL to ensure duplicate pages have a specific canonical URL
-html_baseurl = f"{ogp_site_url}/{release}/"
+html_baseurl = f"{ogp_site_url}/latest/" if release == "dev" else f"{ogp_site_url}/{major}/"
 
 # sphinx-sitemap uses html_baseurl to generate the full URL for each page:
 sitemap_url_scheme = "{link}"
@@ -330,9 +330,11 @@ intersphinx_mapping = {
     "rockcraft": ("https://ubuntu.com/containers/rockcraft/docs/stable", None),
     "12-factor": ("https://canonical.com/juju/docs/12-factor/latest", None),
     "charmlibs": ("https://canonical.com/juju/docs/charmlibs", None),
-    "multipass": ("https://documentation.ubuntu.com/multipass/latest", None),
+    "multipass": ("https://canonical.com/multipass/docs/latest", None),
     "gateway-api-integrator-charm": ("https://canonical.com/juju/docs/gateway-api-integrator-charm/latest/", None),
     "launchpad": ("https://ubuntu.com/docs/launchpad", None),
+    "concierge": ("https://canonical.com/juju/docs/concierge", None),
+    "snap": ("https://snapcraft.io/docs", None),
 }
 
 # Block Intersphinx from looking up external sources with internal references. In other

@@ -1,4 +1,6 @@
 rules:
+  self-repository:
+    disable: true
   unpinned-uses:
     config:
       policies: # Allow unpinned references for canonical org repos.

@@ -39,21 +39,6 @@ What's new
 
 Charmcraft 4.6 brings the following features, integrations, and improvements.
 
-Updated craft libraries
-~~~~~~~~~~~~~~~~~~~~~~~
-
-Charmcraft 4.6 bundles updated craft libraries, bringing reliability improvements
-to charm builds:
-
-- Craft Providers now recovers from LXD instance launches that fail with a
-  ``forkstart`` error, retries launches on transient remote image download
-  failures, and retries Ubuntu Pro subscription attachment on transient failures.
-- Craft Parts no longer discards generated certificate data when operating on
-  the overlay, and waits for ``snapd`` to be ready before retrying a failed snap
-  store query, reducing transient failures when installing build snaps.
-- Craft Providers marks Ubuntu 26.10 as stable, using Release remotes instead of
-  Daily ones.
-
 
 Minor features
 --------------
@@ -98,6 +83,12 @@ The following issues have been resolved in Charmcraft 4.6.
   Errors from skopeo don't include skopeo's error output
 - `#3031 <https://github.com/canonical/charmcraft/issues/3031>`__
   Project-local ``actions.yaml``/``config.yaml`` dropped when model key is absent
+- LXD instance launches that fail with a ``forkstart`` error are now retried, up
+  to 3 attempts, and launches that fail on a transient remote image download or
+  Ubuntu Pro subscription attachment are retried as well
+- Operations on the overlay no longer discard generated certificate data
+- A failed snap store query now waits for ``snapd`` to be ready before retrying,
+  reducing transient failures when installing build snaps
 
 
 Known issues

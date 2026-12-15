@@ -119,7 +119,6 @@ this release:
 :literalref:`@carlcsaposs-canonical <https://github.com/carlcsaposs-canonical>`,
 :literalref:`@cmatsuoka <https://github.com/cmatsuoka>`,
 :literalref:`@cyh2012aa <https://github.com/cyh2012aa>`,
-:literalref:`@dangertoaster <https://github.com/dangertoaster>`,
 :literalref:`@dwilding <https://github.com/dwilding>`,
 :literalref:`@erinecon <https://github.com/erinecon>`,
 :literalref:`@florentianayuwono <https://github.com/florentianayuwono>`,

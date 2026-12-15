@@ -146,9 +146,9 @@ class CharmcraftInitService(InitService):
             # The charm class would then start with "Test", which pytest
             # tries to collect as a test class in the charm's unit tests.
             raise CraftError(
-                f"{name} is not a valid charm name for 'charmcraft init'. "
+                f"{name} is not a valid charm name. "
                 "The name must not start with 'test'.",
-                resolution="Put 'test' at the end instead, such as 'snappass-test'.",
+                resolution="Suffix the name with '-test' instead, such as in 'snappass-test'.",
             )
         return name
 

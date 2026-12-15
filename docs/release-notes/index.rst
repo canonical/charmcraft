@@ -95,6 +95,7 @@ keeps pace with the OS's new releases and support lifecycle.
     :hidden:
     :maxdepth: 1
 
+    Charmcraft 4.6 <charmcraft-4.6>
     Charmcraft 4.5 <charmcraft-4.5>
     Charmcraft 4.4 <charmcraft-4.4>
     Charmcraft 4.3 <charmcraft-4.3>

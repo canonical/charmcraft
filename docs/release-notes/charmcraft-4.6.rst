@@ -1,5 +1,3 @@
-:orphan:
-
 .. meta::
     :description: Learn about the new features, changes, and fixes introduced in Charmcraft 4.6.
 

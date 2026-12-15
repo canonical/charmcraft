@@ -314,6 +314,12 @@ which gives your app full access to the OpenSearch cluster.
       opensearch:
         extra-user-roles: admin
 
+Deploy your app and OpenSearch, then integrate them:
+
+.. code-block:: bash
+
+    juju integrate <app charm> opensearch
+
 This integration creates the following environment variables you may use to
 configure your 12-factor app:
 

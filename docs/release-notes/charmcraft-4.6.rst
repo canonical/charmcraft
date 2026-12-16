@@ -98,7 +98,14 @@ patch releases.
 
 See individual issue links for any mitigations.
 
-- No entries yet.
+- `#2078 <https://github.com/canonical/charmcraft/issues/2078>`__
+  ``charmcraft clean`` does not clean all platforms for a charm
+- `#1990 <https://github.com/canonical/charmcraft/issues/1990>`__ Cannot stage
+  packages with Charmcraft
+- `#2492 <https://github.com/canonical/charmcraft/issues/2492>`__ Internal error when
+  uploading a charm outside of a project directory
+- `#2788 <https://github.com/canonical/charmcraft/issues/2788>`__
+  uv plugin fails on core26: dispatch script uses system Python instead of venv
 
 
 Contributors

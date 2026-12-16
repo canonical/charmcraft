@@ -1,5 +1,3 @@
-:orphan:
-
 .. meta::
     :description: Learn about the new features, changes, and fixes introduced in Charmcraft 4.6.
 
@@ -8,7 +6,7 @@
 Charmcraft 4.6 release notes
 ============================
 
-TBD
+5 January 2027
 
 Learn about the new features, changes, and fixes introduced in Charmcraft 4.6.
 
@@ -40,12 +38,6 @@ What's new
 ----------
 
 Charmcraft 4.6 brings the following features, integrations, and improvements.
-
-
-<Important change>
-~~~~~~~~~~~~~~~~~~
-
-<Describe the most important change in this release and how it affects users.>
 
 
 Minor features
@@ -80,42 +72,6 @@ Minor init profile improvements
   logs.
 
 
-Backwards-incompatible changes
-------------------------------
-
-The following changes are incompatible with previous versions of Charmcraft.
-
-
-<Removed or disabled feature B>
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-<Describe what changed, why, and what users should do next.>
-
-
-Feature deprecations
---------------------
-
-The following features are deprecated in Charmcraft 4.6.
-
-
-<Deprecated feature C>
-~~~~~~~~~~~~~~~~~~~~~~
-
-<Describe the deprecation status, alternatives, and migration guidance.>
-
-
-Scheduled feature deprecations
-------------------------------
-
-The following features will be deprecated in Charmcraft <planned version>.
-
-
-<Feature D>
-~~~~~~~~~~~
-
-<Describe planned deprecations that have been formally announced.>
-
-
 Fixed bugs and issues
 ---------------------
 
@@ -127,6 +83,13 @@ The following issues have been resolved in Charmcraft 4.6.
   A charm initialized with a name beginning with ``test`` fails its unit tests
 - `#2991 <https://github.com/canonical/charmcraft/issues/2991>`__
   Errors from skopeo don't include skopeo's error output
+- `#3031 <https://github.com/canonical/charmcraft/issues/3031>`__
+  Project-local ``actions.yaml``/``config.yaml`` dropped when model key is absent
+- LXD instance launches that fail with a ``forkstart`` error are now retried, up
+  to 3 attempts, and launches that fail on a transient remote image download or
+  Ubuntu Pro subscription attachment are retried as well
+- A failed snap store query now waits for ``snapd`` to be ready before retrying,
+  reducing transient failures when installing build snaps
 
 
 Known issues
@@ -137,13 +100,52 @@ patch releases.
 
 See individual issue links for any mitigations.
 
-- No entries yet.
+- `#2078 <https://github.com/canonical/charmcraft/issues/2078>`__
+  ``charmcraft clean`` does not clean all platforms for a charm
+- `#1990 <https://github.com/canonical/charmcraft/issues/1990>`__ Cannot stage
+  packages with Charmcraft
+- `#2492 <https://github.com/canonical/charmcraft/issues/2492>`__ Internal error when
+  uploading a charm outside of a project directory
+- `#2788 <https://github.com/canonical/charmcraft/issues/2788>`__
+  uv plugin fails on core26: dispatch script uses system Python instead of venv
 
 
 Contributors
 ------------
 
 We would like to express a big thank you to all the people who contributed to
-this release.
+this release:
 
-Contributor list is pending.
+:literalref:`@abedalawieh <https://github.com/abedalawieh>`,
+:literalref:`@abhiramshaji-cyber <https://github.com/abhiramshaji-cyber>`,
+:literalref:`@activus-d <https://github.com/activus-d>`,
+:literalref:`@alesancor1 <https://github.com/alesancor1>`,
+:literalref:`@artivis <https://github.com/artivis>`,
+:literalref:`@ayushpratap27 <https://github.com/ayushpratap27>`,
+:literalref:`@barkya28 <https://github.com/barkya28>`,
+:literalref:`@bepri <https://github.com/bepri>`,
+:literalref:`@carlcsaposs-canonical <https://github.com/carlcsaposs-canonical>`,
+:literalref:`@cmatsuoka <https://github.com/cmatsuoka>`,
+:literalref:`@cyh2012aa <https://github.com/cyh2012aa>`,
+:literalref:`@dwilding <https://github.com/dwilding>`,
+:literalref:`@erinecon <https://github.com/erinecon>`,
+:literalref:`@florentianayuwono <https://github.com/florentianayuwono>`,
+:literalref:`@gaborbk-canonical <https://github.com/gaborbk-canonical>`,
+:literalref:`@gcomneno <https://github.com/gcomneno>`,
+:literalref:`@GreyViperTooth <https://github.com/GreyViperTooth>`,
+:literalref:`@Harsh23Kashyap <https://github.com/Harsh23Kashyap>`,
+:literalref:`@jahn-junior <https://github.com/jahn-junior>`,
+:literalref:`@james-garner-canonical <https://github.com/james-garner-canonical>`,
+:literalref:`@lczyk <https://github.com/lczyk>`,
+:literalref:`@lengau <https://github.com/lengau>`,
+:literalref:`@medubelko <https://github.com/medubelko>`,
+:literalref:`@mr-cal <https://github.com/mr-cal>`,
+:literalref:`@Shahzeb-DataEngineer <https://github.com/Shahzeb-DataEngineer>`,
+:literalref:`@sidalit <https://github.com/sidalit>`,
+:literalref:`@skdas20 <https://github.com/skdas20>`,
+:literalref:`@smethnani <https://github.com/smethnani>`,
+:literalref:`@steinbro <https://github.com/steinbro>`,
+:literalref:`@Subzero-005 <https://github.com/Subzero-005>`,
+:literalref:`@tigarmo <https://github.com/tigarmo>`,
+:literalref:`@tromai <https://github.com/tromai>`,
+and :literalref:`@upils <https://github.com/upils>`

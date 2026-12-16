@@ -10,6 +10,8 @@ env:
 
 jobs:
   diff-schema:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     steps:
@@ -34,6 +36,8 @@ jobs:
           diff generated_schema.json "$CHARMCRAFT_JSON"
 
   validate-schema:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
 
     steps:

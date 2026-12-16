@@ -123,6 +123,8 @@ The following issues have been resolved in Charmcraft 4.6.
 
 - `#2071 <https://github.com/canonical/charmcraft/issues/2071>`__
   Packing a charm with an empty ``metadata.yaml`` reports an unhelpful validation error
+- `#2437 <https://github.com/canonical/charmcraft/issues/2437>`__
+  A charm initialized with a name beginning with ``test`` fails its unit tests
 - `#2991 <https://github.com/canonical/charmcraft/issues/2991>`__
   Errors from skopeo don't include skopeo's error output
 

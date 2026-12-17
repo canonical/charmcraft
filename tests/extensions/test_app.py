@@ -280,6 +280,7 @@ def make_spring_boot_input_yaml():
                         "source": ".",
                         "build-snaps": ["rustup"],
                         "override-build": "rustup default stable\ncraftctl default",
+                        "charm-binary-python-packages": ["pydantic-core"],
                     }
                 },
                 "peers": {"secret-storage": {"interface": "secret-storage"}},
@@ -788,6 +789,7 @@ def test_go_framework_platforms_only_routes_to_v2(monkeypatch, tmp_path):
 
     # V2 uses uv plugin and different image name
     assert applied["parts"]["charm"]["plugin"] == "uv"
+    assert "charm-binary-python-packages" not in applied["parts"]["charm"]
 
 
 def test_go_framework_24_04_still_routes_to_v1(monkeypatch, tmp_path):
@@ -807,6 +809,9 @@ def test_go_framework_24_04_still_routes_to_v1(monkeypatch, tmp_path):
 
     # V1 uses charm plugin
     assert applied["parts"]["charm"]["plugin"] == "charm"
+    assert applied["parts"]["charm"]["charm-binary-python-packages"] == [
+        "pydantic-core"
+    ]
 
 
 def test_12factor_extension_rejects_multi_base(monkeypatch, tmp_path):

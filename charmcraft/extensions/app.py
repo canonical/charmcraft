@@ -733,6 +733,15 @@ class GoFrameworkV1(_AppBase):
         **SECRET_OPTIONS,
     }
 
+    @override
+    def _get_root_snippet(self) -> dict[str, Any]:
+        """Allow the charm plugin to use a pydantic-core wheel when available."""
+        root_snippet = super()._get_root_snippet()
+        root_snippet["parts"]["charm"]["charm-binary-python-packages"] = [
+            "pydantic-core"
+        ]
+        return root_snippet
+
     @staticmethod
     @override
     def get_supported_bases() -> list[tuple[str, str]]:

@@ -90,6 +90,8 @@ The following issues have been resolved in Charmcraft 4.6.
   Ubuntu Pro subscription attachment are retried as well
 - A failed snap store query now waits for ``snapd`` to be ready before retrying,
   reducing transient failures when installing build snaps
+- The Go framework extension now allows a binary wheel for ``pydantic-core`` in
+  Ubuntu 24.04 charm builds when a compatible wheel is available
 
 
 Known issues

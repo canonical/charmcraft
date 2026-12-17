@@ -16,6 +16,9 @@ concurrency:
 
 jobs:
   filter:
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-slim
     outputs:
       source-files: ${{ steps.filter.outputs.source-files }}
@@ -41,6 +44,9 @@ jobs:
     with:
       source-files: ${{ needs.filter.outputs.source-files }}
   test:
+    permissions:
+      actions: read
+      contents: read
     uses: canonical/starflow/.github/workflows/test-python.yaml@main
     needs: filter
     with:

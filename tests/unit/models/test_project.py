@@ -914,6 +914,15 @@ def test_read_charm_from_yaml_file_self_contained_success(tmp_path, filename: st
             ),
             id="empty-parts-in-platform-charm",
         ),
+        pytest.param(
+            "subordinate-and-unitless.yaml",
+            dedent(
+                """\
+                Bad subordinate-and-unitless.yaml content:
+                - 'subordinate' and 'unitless' cannot both be true"""
+            ),
+            id="subordinate-and-unitless",
+        ),
     ],
 )
 def test_read_charm_from_yaml_file_error(filename, errors):
@@ -985,3 +994,58 @@ def test_unitless_no_warning_in_managed_mode(
     emitter.assert_no_warning(
         "The 'unitless' field is experimental and is subject to change.",
     )
+
+
+def _minimal_charm(kind: str) -> dict[str, Any]:
+    if kind == "bases":
+        return {
+            "type": "charm",
+            "name": "test-charm",
+            "summary": "A test charm",
+            "description": "A test charm",
+            "bases": [SIMPLE_BASE_CONFIG_DICT],
+        }
+    return {
+        "type": "charm",
+        "name": "test-charm",
+        "summary": "A test charm",
+        "description": "A test charm",
+        "base": "ubuntu@24.04",
+        "platforms": {"amd64": None},
+        "parts": {"include": {"plugin": "dump", "source": "."}},
+    }
+
+
+@pytest.mark.parametrize("kind", ["platforms", "bases"])
+def test_subordinate_and_unitless_are_exclusive(kind: str):
+    with pytest.raises(
+        pydantic.ValidationError,
+        match="'subordinate' and 'unitless' cannot both be true",
+    ):
+        project.CharmcraftProject.unmarshal(
+            _minimal_charm(kind) | {"subordinate": True, "unitless": True}
+        )
+
+
+@pytest.mark.parametrize("kind", ["platforms", "bases"])
+@pytest.mark.parametrize(
+    ("subordinate", "unitless"),
+    [
+        (None, None),
+        (True, None),
+        (None, True),
+        (True, False),
+        (False, True),
+        (False, False),
+    ],
+)
+def test_subordinate_or_unitless_alone_is_valid(
+    kind: str, subordinate: bool | None, unitless: bool | None
+):
+    fields = {"subordinate": subordinate, "unitless": unitless}
+    data = _minimal_charm(kind) | {k: v for k, v in fields.items() if v is not None}
+
+    charm = project.CharmcraftProject.unmarshal(data)
+
+    assert charm.subordinate == subordinate
+    assert charm.unitless == unitless

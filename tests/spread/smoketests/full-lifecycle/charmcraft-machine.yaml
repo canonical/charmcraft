@@ -4,18 +4,14 @@
 # (Required)
 name: machine-bases-charm
 
-
 # (Required)
 type: charm
-
 
 # (Recommended)
 title: Charm Template
 
-
 # (Required)
 summary: A very short one-line summary of the charm.
-
 
 # (Required)
 description: |
@@ -27,16 +23,14 @@ description: |
 
   Finally, a paragraph that describes whom the charm is useful for.
 
-
 # (Required for 'charm' type)
 bases:
   - build-on:
-    - name: ubuntu
-      channel: "22.04"
+      - name: ubuntu
+        channel: "22.04"
     run-on:
-    - name: ubuntu
-      channel: "22.04"
-
+      - name: ubuntu
+        channel: "22.04"
 
 # (Optional) Configuration options for the charm
 # This config section defines charm config options, and populates the Configure
@@ -53,7 +47,17 @@ config:
         Acceptable values are: "info", "debug", "warning", "error" and "critical"
       default: "info"
       type: string
+    api-token:
+      description: |
+        URI of a Juju user secret containing the API token for the workload.
+      type: secret
 
+# (Optional) Actions that an operator can run against a unit.
+actions:
+  pause:
+    description: Stop the workload, leaving the unit deployed.
+  resume:
+    description: Start the workload after running the pause action.
 
 # Added for the full lifecycle test:
 parts:

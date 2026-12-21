@@ -103,11 +103,18 @@ def main(docs_dir):
 
             options = {}
             required = []
+            usage_args = []
             options_str = " "
 
-            for action in sorted(p._actions, key=lambda a: a.dest):
+            # Keep the parser's order so positional arguments appear in the usage
+            # line in the order the command expects them, as in `charmcraft help`.
+            for action in p._actions:
+                # argparse leaves metavar as None unless the command sets it.
+                names = action.option_strings or [action.metavar or action.dest]
+                if not action.option_strings:
+                    usage_args.append(f"<{names[0]}>")
                 if action.required:
-                    required.append((action.dest, ([action.metavar], action.help)))
+                    required.append((action.dest, (names, action.help)))
                 elif action.option_strings and action.dest not in global_options:
                     options[action.dest] = (action.option_strings, action.help)
 
@@ -115,7 +122,7 @@ def main(docs_dir):
 
             if options or global_options:
                 options_str += "[options]"
-            required_str = "".join([(" <%s>" % vl[0]) for d, (vl, h) in required])
+            required_str = "".join(f" {arg}" for arg in usage_args)
 
             f = cmd_path.open("w")
             f.write(command_page_header(cmd, options_str, required_str))

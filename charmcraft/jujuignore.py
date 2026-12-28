@@ -212,7 +212,6 @@ class JujuIgnore:
                 keep = False
             elif matchRes == FORCEKEEP:
                 keep = True
-                break
         return not keep
 
 

@@ -444,3 +444,12 @@ def test_extend_patterns():
     ignore.extend_patterns(["bar"])
     assert ignore.match("foo", is_dir=False)
     assert ignore.match("bar", is_dir=False)
+
+
+def test_jujuignore_later_rule_ignores_again():
+    """A rule after a negation ignores the path again, as git does."""
+    negated_only = jujuignore.JujuIgnore(["/secret.txt", "!*.txt"])
+    assert not negated_only.match("secret.txt", is_dir=False)
+
+    re_ignored = jujuignore.JujuIgnore(["/secret.txt", "!*.txt", "/secret.txt"])
+    assert re_ignored.match("secret.txt", is_dir=False)

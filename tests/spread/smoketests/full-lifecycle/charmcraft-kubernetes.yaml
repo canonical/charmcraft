@@ -4,18 +4,14 @@
 # (Required)
 name: kubernetes-bases-charm
 
-
 # (Required)
 type: charm
-
 
 # (Recommended)
 title: Charm Template
 
-
 # (Required)
 summary: A very short one-line summary of the charm.
-
 
 # (Required)
 description: |
@@ -27,16 +23,14 @@ description: |
 
   Finally, a paragraph that describes whom the charm is useful for.
 
-
 # (Required for 'charm' type)
 bases:
   - build-on:
-    - name: ubuntu
-      channel: "22.04"
+      - name: ubuntu
+        channel: "22.04"
     run-on:
-    - name: ubuntu
-      channel: "22.04"
-
+      - name: ubuntu
+        channel: "22.04"
 
 # (Optional) Configuration options for the charm
 # This config section defines charm config options, and populates the Configure
@@ -53,7 +47,15 @@ config:
         Acceptable values are: "info", "debug", "warning", "error" and "critical"
       default: "info"
       type: string
+    api-token:
+      description: |
+        URI of a Juju user secret containing the API token for the workload.
+      type: secret
 
+# (Optional) Actions that an operator can run against a unit.
+actions:
+  restart:
+    description: Restart the workload service in the container.
 
 # The containers and resources metadata apply to Kubernetes charms only.
 # See https://juju.is/docs/sdk/metadata-reference for a checklist and guidance.
@@ -62,7 +64,6 @@ config:
 containers:
   some-container:
     resource: some-container-image
-
 
 # This field populates the Resources tab on Charmhub.
 resources:
